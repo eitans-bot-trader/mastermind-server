@@ -1,0 +1,684 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>בול פגיעה - Mastermind מתקדם</title>
+    <!-- ספריית קונפטי חיצונית עבור אנימציית הניצחון (דורשת אינטרנט, והמשחק עובד גם בלעדיה) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* ---------------------------------------------------------------
+           מערכת עיצוב: "ליל משחקים" - רקע כחול-לילי עמוק, לוח לבן מואר,
+           ושני צבעי הדגשה (כתום-קורל וטורקיז) שמתכתבים עם צבעי הפיקאות.
+           --------------------------------------------------------------- */
+        :root {
+            --bg-top: #101b3d;
+            --bg-bottom: #1d3f6e;
+            --panel: #ffffff;
+            --ink: #1b1f3b;
+            --ink-muted: #5b6478;
+            --accent: #ff6f3c;
+            --accent-dark: #e8551f;
+            --teal: #1fb6a8;
+            --teal-dark: #178f84;
+            --success: #06c293;
+            --danger: #ff4d6d;
+            --danger-dark: #e13456;
+            --gold: #ffb020;
+            --shadow: 0 12px 28px rgba(9, 18, 44, 0.28);
+            --radius: 16px;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Varela+Round&family=Heebo:wght@400;500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Heebo', Arial, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            margin: 0;
+            padding: 28px 16px 60px 16px;
+            direction: rtl;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+            /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
+           רק מוסיפים חיים לרקע הכהה. קבועים למסך כדי שלא "יזוזו" עם הגלילה. */
+            body::before, body::after {
+                content: "";
+                position: fixed;
+                border-radius: 50%;
+                filter: blur(60px);
+                opacity: 0.35;
+                z-index: 0;
+                pointer-events: none;
+            }
+
+            body::before {
+                width: 320px;
+                height: 320px;
+                top: -80px;
+                right: -60px;
+                background: var(--accent);
+            }
+
+            body::after {
+                width: 360px;
+                height: 360px;
+                bottom: -100px;
+                left: -80px;
+                background: var(--teal);
+            }
+
+        /* כל התוכן בפועל מעל כתמי הרקע */
+        h1, .byline, #settings, #onlineStatus, #colorPicker, #playerCodeInput,
+        #gameBoard, #message, #leaderboard {
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            font-family: 'Varela Round', 'Heebo', sans-serif;
+            color: #ffffff;
+            font-size: 2.1em;
+            letter-spacing: 0.5px;
+            margin: 0 0 4px 0;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+        }
+
+        .byline {
+            text-align: center;
+            margin: 0 0 6px 0;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.95em;
+        }
+
+        /* שורת פיקאות דקורטיבית מתחת לכותרת - מהדהדת את צבעי המשחק עצמו */
+        h1::after {
+            content: "";
+            display: block;
+            width: 108px;
+            height: 10px;
+            margin: 14px auto 0 auto;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff6f3c, #ffb020, #1fb6a8, #4e7bff, #c24ee0, #ff4d6d);
+            background-size: 300% 100%;
+        }
+
+        #settings {
+            max-width: 600px;
+            margin: 22px auto 20px auto;
+            padding: 24px 20px 20px 20px;
+            background: var(--panel);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--accent);
+            animation: panelIn 0.4s ease-out;
+        }
+
+            #settings label, #settings select, #settings input, #settings button {
+                display: block;
+                width: 100%;
+                margin-bottom: 12px;
+                font-size: 1.1em;
+                box-sizing: border-box;
+            }
+
+            #settings label {
+                margin-bottom: 6px;
+                color: var(--ink-muted);
+                font-weight: 500;
+            }
+
+            #settings select, #settings input[type="number"], #settings input[type="text"], #settings input[type="password"] {
+                font-family: inherit;
+                border: 2px solid #e4e8f3;
+                border-radius: 10px;
+                padding: 9px 12px;
+                background: #fbfcff;
+                color: var(--ink);
+                transition: border-color 0.15s;
+            }
+
+            #settings select {
+                appearance: none;
+                -webkit-appearance: none;
+                background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%), linear-gradient(135deg, var(--teal) 50%, transparent 50%);
+                background-position: left 16px center, left 10px center;
+                background-size: 7px 7px, 7px 7px;
+                background-repeat: no-repeat;
+                padding-left: 32px;
+            }
+
+                #settings select:focus, #settings input:focus {
+                    outline: none;
+                    border-color: var(--teal);
+                }
+
+            #settings button {
+                border: none;
+                border-radius: 10px;
+                padding: 11px 14px;
+                font-weight: 700;
+                color: white;
+                cursor: pointer;
+                transition: transform 0.08s, box-shadow 0.15s;
+            }
+
+        /* כפתור "התחל משחק" (הראשון מבין כפתורי #settings) מקבל את צבע ההדגשה הראשי */
+        #startBtn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            box-shadow: 0 8px 18px rgba(255, 111, 60, 0.35);
+        }
+
+            #startBtn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 10px 22px rgba(255, 111, 60, 0.45);
+            }
+
+        #loginBtn, #createRoomBtn, #joinRoomBtn {
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+        }
+
+        #registerBtn {
+            background: #4e7bff;
+        }
+
+        .checkbox-label {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--ink-muted);
+        }
+
+            .checkbox-label input {
+                width: auto !important;
+                margin-bottom: 0 !important;
+                cursor: pointer;
+            }
+
+        /* אזור ההגדרות של משחק הרשת. מוצג רק כשנבחר מצב "ברשת" */
+        #onlinePanel {
+            display: none;
+            border-top: 2px dashed #e4e8f3;
+            margin-top: 10px;
+            padding-top: 12px;
+        }
+
+            #onlinePanel .hint {
+                font-size: 0.9em;
+                color: var(--ink-muted);
+                margin: 0 0 12px 0;
+            }
+
+        #roomSection, #adminSection {
+            display: none;
+        }
+
+        #authMsg {
+            min-height: 20px;
+            font-size: 0.95em;
+            margin-bottom: 4px;
+            color: var(--danger-dark);
+            font-weight: 500;
+        }
+
+        #adminSection {
+            border-top: 2px dashed #e4e8f3;
+            margin-top: 14px;
+            padding-top: 6px;
+        }
+
+        .admin-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eef0f8;
+        }
+
+            .admin-row .who {
+                flex: 1;
+                word-break: break-all;
+            }
+
+        /* חייב לבוא אחרי "#settings button" כדי לדרוס את הרוחב המלא שלו */
+        #adminList button {
+            display: inline-block;
+            width: auto;
+            margin: 0 0 0 4px;
+            font-size: 0.95em;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 999px;
+            color: white;
+            cursor: pointer;
+        }
+
+        #adminList .approve {
+            background-color: var(--success);
+        }
+
+        #adminList .remove {
+            background-color: var(--danger);
+        }
+
+        .ltr-input {
+            direction: ltr;
+            text-align: left;
+        }
+
+        /* שורת מצב החדר (שם, ניצחונות, יציאה) */
+        #onlineStatus {
+            display: none;
+            max-width: 600px;
+            margin: 16px auto;
+            padding: 12px 18px;
+            background: var(--panel);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 5px solid #4e7bff;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-weight: 500;
+        }
+
+            #onlineStatus button {
+                background-color: var(--danger);
+                color: white;
+                border: none;
+                border-radius: 999px;
+                padding: 7px 14px;
+                cursor: pointer;
+            }
+
+        #colorPicker {
+            max-width: 600px;
+            margin: 18px auto;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius);
+        }
+
+        .colorOption {
+            width: 34px;
+            height: 34px;
+            margin: 5px;
+            border: 3px solid rgba(255, 255, 255, 0.55);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+            transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+            .colorOption:hover {
+                transform: scale(1.12);
+            }
+
+            .colorOption.selected {
+                border-color: var(--gold);
+                box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.4), 0 3px 10px rgba(0, 0, 0, 0.3);
+                transform: scale(1.08);
+            }
+
+        #gameBoard {
+            max-width: 600px;
+            margin: 20px auto;
+            background: var(--panel);
+            padding: 22px 18px 18px 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--teal);
+            transition: transform 0.3s;
+            animation: panelIn 0.4s ease-out;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            /* אם אין מספיק מקום (קוד ארוך, או שדות פידבק ידני),
+               האלמנטים יורדים לשורה חדשה במקום להידחס */
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding: 6px 8px;
+            border-radius: 10px;
+        }
+
+            .row:nth-child(odd) {
+                background: #f6f8fd;
+            }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            /* התיקון לאליפסה: בלי השורה הזו flexbox מכווץ את המשבצות לרוחב
+               כשהשורה צפופה, והגובה נשאר 30, ולכן העיגול נהיה אליפסה */
+            flex-shrink: 0;
+            /* ביטחון נוסף: המשבצת תמיד נשארת ביחס 1:1 */
+            aspect-ratio: 1 / 1;
+            margin: 0 4px;
+            border-radius: 50%;
+            background-color: #e4e8f3;
+            border: 2px solid #c7cee3;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+            .cell:hover {
+                transform: scale(1.06);
+            }
+
+            .cell.locked {
+                cursor: default;
+                opacity: 0.9;
+                border-color: rgba(0, 0, 0, 0.15);
+            }
+
+        .feedback {
+            display: flex;
+            margin-right: 15px;
+            min-width: 60px;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+            .feedback .dot {
+                width: 12px;
+                height: 12px;
+                /* גם נקודות הפידבק לא אמורות להתכווץ לאליפסה */
+                flex-shrink: 0;
+                border-radius: 50%;
+                margin: 2px;
+                border: 1px solid rgba(0, 0, 0, 0.35);
+            }
+
+        .rowActions {
+            display: flex;
+            gap: 6px;
+            margin-right: 10px;
+            align-items: center;
+        }
+
+        .checkBtn {
+            background: linear-gradient(135deg, var(--success), var(--teal-dark));
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .clearBtn {
+            background: linear-gradient(135deg, var(--danger), var(--danger-dark));
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .checkBtn:hover, .clearBtn:hover {
+                filter: brightness(1.08);
+            }
+
+        #message {
+            max-width: 600px;
+            margin: 16px auto;
+            font-weight: 700;
+            font-size: 1.3em;
+            min-height: 24px;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        #playerCodeInput {
+            max-width: 600px;
+            margin: 10px auto 20px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        #leaderboard {
+            max-width: 600px;
+            margin: 20px auto;
+            background: var(--panel);
+            padding: 22px 18px 18px 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--gold);
+            animation: panelIn 0.4s ease-out;
+        }
+
+            #leaderboard h2 {
+                text-align: center;
+                margin-top: 0;
+                font-family: 'Varela Round', 'Heebo', sans-serif;
+                color: var(--ink);
+            }
+
+        #scoresTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+            #scoresTable th, #scoresTable td {
+                border: 1px solid #eef0f8;
+                padding: 9px 8px;
+                text-align: center;
+            }
+
+            #scoresTable th {
+                background-color: #fff4e3;
+                color: var(--accent-dark);
+            }
+
+            #scoresTable tbody tr:nth-child(odd) {
+                background-color: #f6f8fd;
+            }
+
+        .reset-scores-btn {
+            background: linear-gradient(135deg, var(--gold), var(--accent));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            margin-top: 14px;
+            width: 100%;
+            font-size: 1em;
+            font-weight: 700;
+        }
+
+            .reset-scores-btn:hover {
+                filter: brightness(1.05);
+            }
+
+        @keyframes winPulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 26px var(--gold);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .win-animation {
+            animation: winPulse 0.6s ease-in-out 2;
+        }
+    </style>
+</head>
+<body>
+    <h1>בול פגיעה - Mastermind מתקדם</h1>
+    <p class="byline">המשחק של איתן קרייצר</p>
+
+    <!-- מסך ההגדרות: כאן בוחרים את חוקי המשחק לפני שהוא מתחיל -->
+    <div id="settings">
+        <!-- כמה צבעים שונים אפשר להשתמש בהם בקוד (2 עד 8) -->
+        <label>מספר צבעים:</label>
+        <input id="numColors" type="number" value="6" min="2" max="8" />
+
+        <!-- כמה "משבצות" יש בקוד הסודי, כלומר כמה צבעים צריך לנחש ברצף -->
+        <label>אורך הקוד:</label>
+        <input id="codeLength" type="number" value="4" min="2" max="8" />
+
+        <!-- כמה ניסיונות ניחוש מותר, לפני שהמשחק נגמר בהפסד -->
+        <label>מספר ניחושים:</label>
+        <input id="maxGuesses" type="number" value="10" min="1" max="20" />
+
+        <!-- רלוונטי רק כש"מחשב מנחש": האם המחשב יודע לבד אם ניחש נכון (מסומן),
+             או שאתה בעצמך סופר לו בולים ופגיעות (לא מסומן) -->
+        <label class="checkbox-label" id="autoFeedbackLabel">
+            <input id="autoComputerFeedback" type="checkbox" checked />
+            פידבק אוטומטי למחשב (הורד את ה-V כדי לתת פידבק ידני)
+        </label>
+
+        <!-- האם מותר שאותו צבע יופיע יותר מפעם אחת בקוד הסודי -->
+        <label class="checkbox-label">
+            <input id="allowDuplicates" type="checkbox" checked />
+            אפשר כפילויות צבעים בקוד
+        </label>
+
+        <!-- מי מגדיר את הקוד ומי מנחש: שחקן, מחשב, או שני שחקנים דרך הרשת -->
+        <label>מצב משחק:</label>
+        <select id="gameMode">
+            <option value="playerVsComputer">שחקן נגד מחשב</option>
+            <option value="playerVsPlayer">שני שחקנים (על אותו מחשב)</option>
+            <option value="computerVsPlayer">מחשב מנחש</option>
+            <option value="computerPaper">מחשב מנחש (הקוד על דף, אני נותן פידבק)</option>
+            <option value="online">שני שחקנים ברשת (שני מחשבים)</option>
+        </select>
+
+        <!-- לוחצים כאן אחרי שבחרו את כל ההגדרות למעלה, וזה בונה את הלוח ומתחיל -->
+        <button id="startBtn">התחל משחק</button>
+
+        <!-- אזור משחק הרשת: מוצג רק כשנבחר המצב "ברשת" -->
+        <div id="onlinePanel">
+            <!-- הכתובת (IP ופורט) של server.py שרץ אצל אחד המחשבים ברשת.
+                 ה-js.js ממלא אותה לבד אם אפשר לנחש אותה מכתובת הדף עצמו -->
+            <label for="serverAddr">כתובת השרת (נמלאת אוטומטית):</label>
+            <input id="serverAddr" class="ltr-input" type="text" placeholder="192.168.1.20:8765" autocomplete="off" />
+
+            <!-- שלב 1: התחברות או הרשמה -->
+            <div id="authSection">
+                <p class="hint">
+                    כדי לשחק ברשת צריך חשבון. משתמש חדש נרשם, ויכול להתחבר רק אחרי שהמנהל אישר אותו.
+                </p>
+                <label for="authUser">שם משתמש:</label>
+                <input id="authUser" type="text" maxlength="20" autocomplete="username" />
+
+                <label for="authPass">סיסמה:</label>
+                <input id="authPass" type="password" maxlength="128" autocomplete="current-password" />
+
+                <button id="loginBtn">התחבר</button>
+                <button id="registerBtn">הירשם (דורש אישור מנהל)</button>
+                <!-- כאן מופיעות הודעות כמו "שם משתמש תפוס" או "ממתין לאישור מנהל" -->
+                <div id="authMsg"></div>
+            </div>
+
+            <!-- שלב 2: אחרי התחברות. יצירת חדר או הצטרפות -->
+            <div id="roomSection">
+                <p id="loggedInAs"></p>
+                <p class="hint">
+                    מי שיוצר חדר קובע את ההגדרות (צבעים, אורך קוד, ניחושים) מהשדות שלמעלה.
+                    השחקן השני רק מקליד את קוד החדר.
+                </p>
+                <label class="checkbox-label">
+                    <input id="manualFeedbackOnline" type="checkbox" />
+                    פידבק ידני: המגדיר נותן את הפידבק והשרת מאשר שהוא נכון
+                </label>
+                <button id="createRoomBtn">צור חדר חדש</button>
+
+                <!-- מי שלא יצר חדר מקליד כאן את הקוד שקיבל מהשחקן שיצר אותו -->
+                <label for="roomCodeInput">או: קוד חדר להצטרפות:</label>
+                <input id="roomCodeInput" class="ltr-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform: uppercase" />
+                <button id="joinRoomBtn">הצטרף לחדר</button>
+                <button id="logoutBtn">התנתק</button>
+            </div>
+
+            <!-- אזור המנהל: מופיע רק למנהל. רשימת משתמשים לאישור או להסרה,
+                 כולל מי שרשום כבר ומחכה לאישור -->
+            <div id="adminSection">
+                <h3>ניהול משתמשים</h3>
+                <div id="adminList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- שורת מצב כשמשחקים ברשת: שם החדר, שם היריב, ניצחונות, ותפקיד (מגדיר/מנחש) -->
+    <div id="onlineStatus"></div>
+
+    <!-- העיגולים שבוחרים מהם צבע לקוד או לניחוש -->
+    <div id="colorPicker"></div>
+
+    <!-- במצב "מחשב מנחש (הקוד על דף)": כאן אתה מקליד/בוחר את הקוד שכתבת על דף,
+         כדי שהמחשב ידע מול מה להשוות את הניחושים שלו -->
+    <div id="playerCodeInput"></div>
+
+    <!-- הלוח עצמו: שורת ניחוש לכל ניסיון, עם נקודות הפידבק לידה -->
+    <div id="gameBoard"></div>
+
+    <!-- הודעות המשחק: "ניצחת!", "תורך לנחש", שגיאות וכו' -->
+    <div id="message"></div>
+
+    <!-- טבלת השיאים: נשמרת אצלך בדפדפן (לא בשרת), ומציגה את המנצחים הכי טובים -->
+    <div id="leaderboard">
+        <h2>🏆 טבלת שיאים</h2>
+        <table id="scoresTable">
+            <thead>
+                <tr>
+                    <th>מקום</th>
+                    <th>שם השחקן</th>
+                    <th>מספר ניסיונות</th>
+                </tr>
+            </thead>
+            <tbody id="scoresBody"></tbody>
+        </table>
+        <button class="reset-scores-btn" onclick="resetLeaderboard()">איפוס טבלת שיאים</button>
+    </div>
+
+    <!-- כל הלוגיקה של המשחק: בניית הלוח, חישוב פידבק, והתקשורת עם server.py -->
+    <script src="js.js"></script>
+</body>
+</html>
