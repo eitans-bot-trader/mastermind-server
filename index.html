@@ -48,33 +48,33 @@
             overflow-x: hidden; /* מסתיר גלישה לצדדים */
         }
 
-        /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
+            /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
            רק מוסיפים חיים לרקע הכהה. קבועים למסך כדי שלא "יזוזו" עם הגלילה. */
-        body::before, body::after { /* שני עיגולים דקורטיביים */
-            content: ""; /* חובה כדי שהפסאודו-אלמנט יופיע */
-            position: fixed; /* מקובע למסך */
-            border-radius: 50%; /* צורת עיגול */
-            filter: blur(60px); /* טשטוש */
-            opacity: 0.35; /* שקיפות */
-            z-index: 0; /* שכבה אחורית */
-            pointer-events: none; /* לא חוסם לחיצות */
-        }
+            body::before, body::after { /* שני עיגולים דקורטיביים */
+                content: ""; /* חובה כדי שהפסאודו-אלמנט יופיע */
+                position: fixed; /* מקובע למסך */
+                border-radius: 50%; /* צורת עיגול */
+                filter: blur(60px); /* טשטוש */
+                opacity: 0.35; /* שקיפות */
+                z-index: 0; /* שכבה אחורית */
+                pointer-events: none; /* לא חוסם לחיצות */
+            }
 
-        body::before { /* הכתם הראשון */
-            width: 320px; /* רוחב */
-            height: 320px; /* גובה */
-            top: -80px; /* מיקום מלמעלה (חלקית מחוץ למסך) */
-            right: -60px; /* מיקום מימין */
-            background: var(--accent); /* צבע כתום */
-        }
+            body::before { /* הכתם הראשון */
+                width: 320px; /* רוחב */
+                height: 320px; /* גובה */
+                top: -80px; /* מיקום מלמעלה (חלקית מחוץ למסך) */
+                right: -60px; /* מיקום מימין */
+                background: var(--accent); /* צבע כתום */
+            }
 
-        body::after { /* הכתם השני */
-            width: 360px; /* רוחב */
-            height: 360px; /* גובה */
-            bottom: -100px; /* מיקום מלמטה */
-            left: -80px; /* מיקום משמאל */
-            background: var(--teal); /* צבע טורקיז */
-        }
+            body::after { /* הכתם השני */
+                width: 360px; /* רוחב */
+                height: 360px; /* גובה */
+                bottom: -100px; /* מיקום מלמטה */
+                left: -80px; /* מיקום משמאל */
+                background: var(--teal); /* צבע טורקיז */
+            }
 
         /* כל התוכן בפועל מעל כתמי הרקע */
         h1, .byline, #settings, #onlineStatus, #colorPicker, #playerCodeInput, /* אלמנטי התוכן */
@@ -84,8 +84,16 @@
         }
 
         @keyframes panelIn { /* אנימציית כניסה של פאנל */
-            from { opacity: 0; transform: translateY(10px); } /* התחלה: שקוף ו-10 פיקסלים למטה */
-            to { opacity: 1; transform: translateY(0); } /* סוף: גלוי ובמקומו */
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            /* התחלה: שקוף ו-10 פיקסלים למטה */
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            /* סוף: גלוי ובמקומו */
         }
 
         h1 { /* הכותרת הראשית */
@@ -156,7 +164,7 @@
                 appearance: none; /* ביטול העיצוב המקורי של הדפדפן */
                 -webkit-appearance: none; /* אותו דבר ל-Safari ו-Chrome */
                 background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%), /* חצי ראשון של חץ הבחירה */
-                                   linear-gradient(135deg, var(--teal) 50%, transparent 50%); /* חצי שני של החץ */
+                linear-gradient(135deg, var(--teal) 50%, transparent 50%); /* חצי שני של החץ */
                 background-position: left 16px center, left 10px center; /* מיקום שני חצאי החץ */
                 background-size: 7px 7px, 7px 7px; /* גודל כל חצי */
                 background-repeat: no-repeat; /* בלי חזרה על התמונה */
@@ -464,9 +472,9 @@
             cursor: pointer; /* סמן של יד */
         }
 
-        .checkBtn:hover, .clearBtn:hover { /* מעבר עכבר על שני הכפתורים */
-            filter: brightness(1.08); /* מבהיר */
-        }
+            .checkBtn:hover, .clearBtn:hover { /* מעבר עכבר על שני הכפתורים */
+                filter: brightness(1.08); /* מבהיר */
+            }
 
         #message { /* הודעות המשחק */
             max-width: 600px; /* רוחב מרבי */
@@ -567,6 +575,67 @@
         #colorPicker:empty, #gameBoard:empty { /* רק כשאין בתוכם כלום */
             display: none; /* מסתיר לגמרי */
         }
+        /* ===== ערכת צבעים כהה: דורסת את הפאנלים הלבנים שלמעלה ===== */
+        :root {
+            color-scheme: dark; /* גם חצי המספרים והרשימה הנפתחת יהיו כהים */
+            --panel: #1a2747; /* כחול-אפור עמוק במקום לבן */
+            --ink: #eef1fb; /* טקסט ראשי בהיר */
+            --ink-muted: #aab5d4; /* טקסט משני */
+            --field: #111c38; /* רקע שדות ומשבצות ריקות */
+            --line: #31416b; /* מסגרות וקווים */
+        }
+
+        #settings, #gameBoard, #leaderboard, #onlineStatus {
+            border: 1px solid var(--line); /* מסגרת עדינה במקום פס צבעוני עבה */
+            box-shadow: 0 18px 40px rgba(3, 8, 24, 0.45);
+        }
+
+        #settings select, #settings input[type="number"], #settings input[type="text"], #settings input[type="password"] {
+            background-color: var(--field); /* background-color בלבד, כדי לשמור על החץ */
+            border-color: var(--line);
+        }
+
+        /* שלושת המספרים זה לצד זה: תווית למעלה ושדה מתחתיה */
+        #settings { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; }
+        #settings > * { grid-column: 1 / -1; min-width: 0; } /* ברירת מחדל: רוחב מלא */
+        #settings > :nth-child(-n+6) { grid-column: auto; }
+        #settings > :nth-child(1) { grid-area: 1 / 1; }
+        #settings > :nth-child(2) { grid-area: 2 / 1; }
+        #settings > :nth-child(3) { grid-area: 1 / 2; }
+        #settings > :nth-child(4) { grid-area: 2 / 2; }
+        #settings > :nth-child(5) { grid-area: 1 / 3; }
+        #settings > :nth-child(6) { grid-area: 2 / 3; }
+        #settings input[type="number"] { text-align: center; font-size: 1.4em; font-weight: 700; }
+        .checkbox-label input { accent-color: var(--teal); width: 18px !important; height: 18px; flex-shrink: 0; }
+
+        #onlinePanel, #adminSection { border-top-color: var(--line); }
+        .admin-row { border-bottom-color: var(--line); }
+
+        .row:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+        /* משבצות ריקות (ה-JS צובע אותן אפור בהיר) נראות כמו "חורים" בלוח */
+        .cell[style*="lightgray"], .cell[style*="204, 204, 204"] {
+            background-color: var(--field) !important;
+            box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5);
+        }
+        .cell { border-color: #4a5c8f; }
+        .feedback .dot.black { border: 2px solid #ffffff; } /* שהשחור לא ייעלם ברקע */
+
+        #scoresTable th, #scoresTable td { border: none; border-bottom: 1px solid var(--line); }
+        #scoresTable th { background-color: transparent; color: var(--gold); }
+        #scoresTable tbody tr:nth-child(odd) { background-color: rgba(255, 255, 255, 0.05); }
+
+        #authMsg { color: #ff8095; }
+        #authMsg[style*="green"] { color: #4ade80 !important; }
+
+        button:focus-visible, .checkbox-label input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    
+        /* חץ פתיחה נקי לרשימת מצב המשחק */
+        #settings select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23aab5d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");
+            background-position: left 14px center;
+            background-size: 14px 9px;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -591,7 +660,7 @@
              או שאתה בעצמך סופר לו בולים ופגיעות (לא מסומן) -->
         <label class="checkbox-label" id="autoFeedbackLabel">
             <input id="autoComputerFeedback" type="checkbox" checked />
-            פידבק אוטומטי למחשב (הורד את ה-V כדי לתת פידבק ידני)
+            פידבק אוטומטי למחשב
         </label>
 
         <!-- האם מותר שאותו צבע יופיע יותר מפעם אחת בקוד הסודי -->
