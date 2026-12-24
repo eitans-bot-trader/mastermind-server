@@ -1,4 +1,4 @@
-﻿//  בול פגיעה (Mastermind) - לוגיקת המשחק
+//  בול פגיעה (Mastermind) - לוגיקת המשחק
 //---------------------------------------------------------------------
 //    רעיון כללי:
 //   * כל צבע מיוצג כאינדקס (מספר) ולא כמחרוזת. קוד סודי = מערך מספרים,
@@ -139,13 +139,40 @@ function startGame() {
         buildPaperStart();
     }
 
+    // תוך כדי משחק אין צורך בטופס ההגדרות - מפנים מקום, ונותנים דרך חזרה
+    // אליו בלי לרענן את הדף (בדיוק כמו שעושים כבר במשחק ברשת).
+    byId("settings").style.display = "none";
+    byId("newGameBar").style.display = "block";
+
     scrollToGameArea();   // גוללים למקום נוח למשחק, בלי שהשחקן יצטרך לגלול ידנית
 }
+
+// מחזיר את מסך ההגדרות, ומנקה את מה שנשאר ממשחק מקומי קודם - בדיוק כמו
+// leaveRoom, רק עבור משחק מקומי (לא ברשת).
+function backToSettings() {
+    gameActive = false;
+    byId("settings").style.display = "";
+    byId("newGameBar").style.display = "none";
+    byId("gameBoard").innerHTML = "";
+    byId("colorPicker").innerHTML = "";
+    const c = byId("playerCodeInput");
+    c.innerHTML = "";
+    c.style.display = "none";
+    clearMessage();
+    byId("settings").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+byId("newGameBtn").addEventListener("click", backToSettings);
 
 // גולל בעדינות לאזור בורר הצבעים - הוא תמיד נבנה (buildColorPicker, למעלה)
 // בלי קשר למצב המשחק, ונמצא בדיוק במקום שבו מתחילה האינטרקציה בפועל.
 function scrollToGameArea() {
-    const target = document.getElementById("colorPicker");
+    // אם כפתור "הגדרות / משחק חדש" מוצג (משחק מקומי), גוללים אליו דווקא -
+    // כך הוא נשאר גלוי למעלה, ובורר הצבעים נראה מיד מתחתיו. ברשת, אין
+    // כפתור כזה (newGameBar מוסתר), אז גוללים ישר לבורר הצבעים כרגיל.
+    const bar = document.getElementById("newGameBar");
+    const target = (bar && getComputedStyle(bar).display !== "none")
+        ? bar
+        : document.getElementById("colorPicker");
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -217,19 +244,22 @@ function generateSecretCode(allowDup) {
    --------------------------------------------------------------------- */
 
 // בונה את כל שורות הלוח מראש. כולן "נעולות" חוץ מהשורה הפעילה.
+// בונה את כל הלוח מראש, בבת אחת - כל שורות הניחוש האפשריות (עד maxGuesses),
+// כולן "נעולות" מלכתחילה (locked). רק activateRow, בהמשך, הופכת שורה אחת
+// (התורנית) ללחיצה בפועל. כך אין צורך להוסיף שורות תוך כדי המשחק.
 function buildFullBoard() {
     const board = document.getElementById("gameBoard");
-    board.innerHTML = "";
-    for (let r = 0; r < maxGuesses; r++) {
+    board.innerHTML = "";                       // מנקים לוח קודם (אם יש, ממשחק קודם)
+    for (let r = 0; r < maxGuesses; r++) {       // שורה אחת לכל ניסיון מותר
         const row = document.createElement("div");
         row.className = "row";
-        row.dataset.row = r;
+        row.dataset.row = r;                     // "תגית" המספר, כדי שאפשר יהיה למצוא את השורה אחר כך
 
-        for (let c = 0; c < codeLength; c++) {
+        for (let c = 0; c < codeLength; c++) {   // תא (עיגול) אחד לכל מקום בקוד
             const cell = document.createElement("div");
-            cell.className = "cell locked";
-            cell.dataset.col = c;
-            cell.style.backgroundColor = "lightgray";
+            cell.className = "cell locked";       // locked = עדיין לא ניתן ללחיצה
+            cell.dataset.col = c;                 // "תגית" המיקום בתוך השורה
+            cell.style.backgroundColor = "lightgray";   // אפור = "ריק, עוד לא נבחר צבע"
             row.appendChild(cell);
         }
 
@@ -250,27 +280,27 @@ function buildFullBoard() {
 // הופך שורה לפעילה: משבצות לחיצות וכפתורי "בדוק" ו"נקה"
 function activateRow(rowIdx) {
     const board = document.getElementById("gameBoard");
-    const rowEl = board.querySelector(`.row[data-row="${rowIdx}"]`);
-    if (!rowEl) return;
+    const rowEl = board.querySelector(`.row[data-row="${rowIdx}"]`);   // מוצאים את השורה לפי data-row
+    if (!rowEl) return;                                                // אם היא לא קיימת (לא אמור לקרות), יוצאים
 
-    const cells = rowEl.querySelectorAll(".cell");
+    const cells = rowEl.querySelectorAll(".cell");   // כל עיגולי התאים בשורה הזו
     cells.forEach((cell, colIdx) => {
-        cell.classList.remove("locked");
-        cell.addEventListener("click", () => cellClicked(rowIdx, colIdx));
+        cell.classList.remove("locked");               // מסירים את ה"נעילה" - עכשיו אפשר ללחוץ
+        cell.addEventListener("click", () => cellClicked(rowIdx, colIdx));   // מה קורה בלחיצה על התא
     });
 
     const actionsDiv = rowEl.querySelector(".rowActions");
-    actionsDiv.innerHTML = "";
+    actionsDiv.innerHTML = "";   // מנקים, ליתר ביטחון, לפני שמוסיפים את הכפתורים
 
     const checkBtn = document.createElement("button");
     checkBtn.textContent = "בדוק";
-    checkBtn.className = "checkBtn";
-    checkBtn.addEventListener("click", () => onCheckGuess());
+    checkBtn.className = "checkBtn";                                // מחלקת ה-CSS שצובעת אותו ירוק-טורקיז
+    checkBtn.addEventListener("click", () => onCheckGuess());       // לחיצה -> שולח את הניחוש לבדיקה
 
     const clearBtn = document.createElement("button");
     clearBtn.textContent = "נקה";
     clearBtn.className = "clearBtn";
-    clearBtn.addEventListener("click", () => clearCurrentRow(rowIdx));
+    clearBtn.addEventListener("click", () => clearCurrentRow(rowIdx));   // לחיצה -> מרוקן את השורה הנוכחית
 
     actionsDiv.appendChild(checkBtn);
     actionsDiv.appendChild(clearBtn);
@@ -282,10 +312,10 @@ function lockRow(rowIdx) {
     const rowEl = board.querySelector(`.row[data-row="${rowIdx}"]`);
     if (!rowEl) return;
 
-    rowEl.querySelectorAll(".cell").forEach(cell => cell.classList.add("locked"));
+    rowEl.querySelectorAll(".cell").forEach(cell => cell.classList.add("locked"));   // כל תא בשורה חוזר ל"נעול"
 
     const actionsDiv = rowEl.querySelector(".rowActions");
-    if (actionsDiv) actionsDiv.innerHTML = "";
+    if (actionsDiv) actionsDiv.innerHTML = "";   // מסירים את הכפתורים - אין יותר מה לעשות בשורה הזו
 }
 
 // לחיצה על משבצת: צובעים אותה בצבע שנבחר ושומרים ב-currentGuess
@@ -293,19 +323,19 @@ function cellClicked(row, col) {
     // מתעלמים אם המשחק נגמר, או אם זו לא השורה הפעילה
     if (!gameActive || row !== currentRow) return;
 
-    currentGuess[col] = selectedColorIndex;
+    currentGuess[col] = selectedColorIndex;    // שומרים את הבחירה במערך הניחוש הנוכחי
     const board = document.getElementById("gameBoard");
     const rowDiv = board.querySelector(`.row[data-row="${row}"]`);
-    const cell = rowDiv.querySelector(`.cell[data-col="${col}"]`);
-    cell.style.backgroundColor = activeColors[selectedColorIndex];
+    const cell = rowDiv.querySelector(`.cell[data-col="${col}"]`);   // התא הספציפי שנלחץ
+    cell.style.backgroundColor = activeColors[selectedColorIndex];     // צובעים אותו בפועל, על המסך
 
     sendOnlinePreview();   // במצב רשת: היריב רואה את הצבע מיד (בשאר המצבים לא עושה כלום)
 }
 
 function clearCurrentRow(row) {
     if (!gameActive || row !== currentRow) return;
-    currentGuess = new Array(codeLength).fill(undefined);
-    paintGuessRow(row, currentGuess);
+    currentGuess = new Array(codeLength).fill(undefined);   // מערך חדש, כל התאים "ריקים" (undefined)
+    paintGuessRow(row, currentGuess);                         // מצייר מחדש את השורה - כולה אפורה עכשיו
 
     sendOnlinePreview();
 }
@@ -430,22 +460,23 @@ function sameFeedback(a, b) {
    ציור: פידבק, ניחוש, הודעות
    --------------------------------------------------------------------- */
 
+// מצייר את נקודות הפידבק (בולים/פגיעות) ליד שורת ניחוש מסוימת
 function paintFeedbackRow(row, fb) {
     const board = document.getElementById("gameBoard");
     const rowDiv = board.querySelector(`.row[data-row="${row}"]`);
     if (!rowDiv) return;
     const feedbackDiv = rowDiv.querySelector(".feedback");
-    feedbackDiv.innerHTML = "";
+    feedbackDiv.innerHTML = "";   // מנקים נקודות קודמות, אם יש (ציור מחדש)
 
     // קודם הנקודות השחורות (בולים), אחריהן האפורות (פגיעות).
     // הסדר לא מרמז איזו משבצת נכונה, וכך לא מדליפים מידע נוסף.
-    for (let i = 0; i < fb.black; i++) {
+    for (let i = 0; i < fb.black; i++) {       // נקודה אחת לכל בול
         const dot = document.createElement("div");
         dot.className = "dot black";
         dot.style.backgroundColor = "black";
         feedbackDiv.appendChild(dot);
     }
-    for (let i = 0; i < fb.white; i++) {
+    for (let i = 0; i < fb.white; i++) {       // נקודה אחת לכל פגיעה
         const dot = document.createElement("div");
         dot.className = "dot white";
         dot.style.backgroundColor = "gray";
@@ -453,15 +484,16 @@ function paintFeedbackRow(row, fb) {
     }
 }
 
+// מצייר (או מצייר מחדש) את צבעי הניחוש עצמו בשורה - לא את הפידבק
 function paintGuessRow(row, guess) {
     const board = document.getElementById("gameBoard");
     const rowDiv = board.querySelector(`.row[data-row="${row}"]`);
     if (!rowDiv) return;
     const cells = rowDiv.querySelectorAll(".cell");
-    for (let i = 0; i < codeLength; i++) {
+    for (let i = 0; i < codeLength; i++) {       // תא אחד לכל מקום בקוד
         // != null תופס גם undefined (משבצת ריקה מקומית) וגם null (משבצת ריקה שהגיעה מהשרת)
         cells[i].style.backgroundColor =
-            guess[i] != null ? activeColors[guess[i]] : "lightgray";
+            guess[i] != null ? activeColors[guess[i]] : "lightgray";   // יש צבע? צובעים; אחרת אפור ("ריק")
     }
 }
 
@@ -481,21 +513,23 @@ function clearMessage() { document.getElementById("message").textContent = ""; }
    הגדרת קוד סודי על ידי שחקן (מצבי "שני שחקנים" ו"מחשב מנחש")
    --------------------------------------------------------------------- */
 
+// בונה שורת עיגולים "זמנית" שבה השחקן בוחר קוד סודי (לא חלק מהלוח הרגיל) -
+// למצב "שני שחקנים" (שחקן 2 יודע את הקוד) ול"מחשב מנחש" (המחשב לא רואה אותו).
 function buildPlayerCodeInput(forComputer) {
     const container = document.getElementById("playerCodeInput");
-    container.innerHTML = "";
-    container.style.display = "flex";
-    currentGuess = new Array(codeLength).fill(undefined);
+    container.innerHTML = "";              // מנקים שאריות מבנייה קודמת
+    container.style.display = "flex";      // האזור הזה מתחיל כ-display:none ב-CSS, כאן מגלים אותו
+    currentGuess = new Array(codeLength).fill(undefined);   // הקוד שבבנייה - מתחיל ריק לגמרי
 
-    for (let i = 0; i < codeLength; i++) {
+    for (let i = 0; i < codeLength; i++) {    // תא אחד לכל מקום בקוד
         const cell = document.createElement("div");
         cell.className = "cell";
-        cell.dataset.idx = i;
-        cell.style.backgroundColor = "#ccc";
+        cell.dataset.idx = i;                  // "תגית" המיקום, כדי לדעת איזה תא נלחץ
+        cell.style.backgroundColor = "#ccc";    // אפור בהתחלה - "עוד לא נבחר צבע"
         cell.addEventListener("click", () => {
             if (!gameActive) return;
-            currentGuess[i] = selectedColorIndex;
-            cell.style.backgroundColor = activeColors[selectedColorIndex];
+            currentGuess[i] = selectedColorIndex;              // שומרים את הבחירה
+            cell.style.backgroundColor = activeColors[selectedColorIndex];   // וצובעים את התא בפועל
         });
         container.appendChild(cell);
     }
@@ -504,7 +538,7 @@ function buildPlayerCodeInput(forComputer) {
     btn.textContent = forComputer ? "התחל ניחוש מחשב" : "הגדר קוד סודי";
     btn.style.marginRight = "15px";
     btn.addEventListener("click", () => {
-        if (currentGuess.includes(undefined)) { alert("מלא את כל התאים לפני אישור."); return; }
+        if (currentGuess.includes(undefined)) { alert("מלא את כל התאים לפני אישור."); return; }   // תא ריק שנשאר
 
         // בלי כפילויות: מוודאים שהקוד שהשחקן בחר באמת בלי כפילויות.
         // (במקור לא נבדק, וזה גרם לחוסר עקביות עם הכלל שהוגדר.)
@@ -513,19 +547,19 @@ function buildPlayerCodeInput(forComputer) {
             return;
         }
 
-        secretCode = currentGuess.slice();
-        currentRow = 0;
+        secretCode = currentGuess.slice();   // "מצלמים" עותק - הקוד הסודי הסופי, נעול מעכשיו
+        currentRow = 0;                       // מתחילים לנחש משורה 0
 
         // תיקון באג חשוב: currentGuess עדיין החזיק את הקוד הסודי!
         // בלי האיפוס, שחקן 2 היה מתחיל עם הקוד הנכון מולא מראש, ולחיצה
         // על "בדוק" הייתה נותנת ניצחון מיידי.
         currentGuess = new Array(codeLength).fill(undefined);
 
-        container.style.display = "none";
+        container.style.display = "none";   // מסתירים את בורר הקוד הסודי - כבר לא צריך אותו
         if (forComputer) {
-            startComputerGuessing();
+            startComputerGuessing();          // המחשב מתחיל לנחש את מה שהוגדר כרגע
         } else {
-            buildFullBoard();
+            buildFullBoard();                 // בונים את הלוח הרגיל לשחקן 2
             activateRow(currentRow);
             showMsg("שחקן 2 מנחש.");
         }
@@ -538,44 +572,47 @@ function buildPlayerCodeInput(forComputer) {
    טבלת שיאים (localStorage)
    --------------------------------------------------------------------- */
 
+// קורא את טבלת השיאים מ-localStorage (האחסון הקבוע של הדפדפן, לא קשור לשרת)
 function getScores() {
     // try/catch: אם הנתונים ב-localStorage פגומים, JSON.parse זורק שגיאה
     // והדף כולו היה נתקע. כך פשוט מתחילים מטבלה ריקה.
     try {
-        const scores = localStorage.getItem("mastermindScores");
-        return scores ? JSON.parse(scores) : [];
+        const scores = localStorage.getItem("mastermindScores");   // מחרוזת טקסט, או null אם אין עדיין
+        return scores ? JSON.parse(scores) : [];                    // הופכים בחזרה למערך, או מתחילים ריק
     } catch (e) {
         return [];
     }
 }
 
+// שומר ניצחון חדש בטבלת השיאים (ב-localStorage, לא בשרת - שייך רק לדפדפן הזה)
 function saveScore(name, attempts) {
-    const scores = getScores();
+    const scores = getScores();   // כל השיאים הקיימים, כמערך
 
     // שומרים גם את ההגדרות. ניצחון ב-2 צבעים ו-2 משבצות קל בהרבה
     // מניצחון ב-8 צבעים ו-8 משבצות, ובלי המידע הזה ההשוואה לא הוגנת.
     const config = `${numColors} צבעים · אורך ${codeLength} · ${allowDuplicates ? "עם" : "בלי"} כפילויות`;
 
-    scores.push({ name, attempts, config });
+    scores.push({ name, attempts, config });          // מוסיפים את השיא החדש לרשימה
     scores.sort((a, b) => a.attempts - b.attempts);   // פחות ניסיונות = מקום גבוה יותר
     const topScores = scores.slice(0, 5);             // רק חמשת הטובים
-    localStorage.setItem("mastermindScores", JSON.stringify(topScores));
-    renderLeaderboard();
+    localStorage.setItem("mastermindScores", JSON.stringify(topScores));   // שומרים בחזרה
+    renderLeaderboard();                               // מציירים את הטבלה מחדש עם הנתון החדש
 }
 
+// מצייר את טבלת השיאים כולה מחדש, לפי מה ששמור כרגע
 function renderLeaderboard() {
     const scoresBody = document.getElementById("scoresBody");
     if (!scoresBody) return;
 
     const scores = getScores();
-    scoresBody.innerHTML = "";
+    scoresBody.innerHTML = "";   // מנקים את הטבלה לפני שמציירים אותה מחדש
 
-    if (scores.length === 0) {
+    if (scores.length === 0) {                 // אין עדיין אף שיא
         scoresBody.innerHTML = `<tr><td colspan="3">אין שיאים עדיין. הצג את היכולות שלך!</td></tr>`;
         return;
     }
 
-    scores.forEach((score, index) => {
+    scores.forEach((score, index) => {   // שורה אחת בטבלה לכל שיא
         const row = document.createElement("tr");
 
         const rankTd = document.createElement("td");
@@ -588,7 +625,7 @@ function renderLeaderboard() {
         // כל תו כטקסט רגיל ולא מפרש אותו כ-HTML.
         const nameTd = document.createElement("td");
         nameTd.textContent = score.name;
-        if (score.config) {
+        if (score.config) {                     // שיאים ישנים, משלב לפני התיקון, אולי בלי config
             const small = document.createElement("div");
             small.textContent = score.config;
             small.style.fontSize = "0.75em";
@@ -608,9 +645,9 @@ function renderLeaderboard() {
 
 // נקראת מתוך onclick בקובץ ה-HTML, ולכן חייבת להיות פונקציה גלובלית
 function resetLeaderboard() {
-    if (confirm("האם אתה בטוח שברצונך למחוק את טבלת השיאים?")) {
-        localStorage.removeItem("mastermindScores");
-        renderLeaderboard();
+    if (confirm("האם אתה בטוח שברצונך למחוק את טבלת השיאים?")) {   // חוסם עד שהמשתמש עונה
+        localStorage.removeItem("mastermindScores");                  // מוחק את כל השיאים השמורים
+        renderLeaderboard();                                           // מצייר טבלה ריקה
     }
 }
 
@@ -1177,6 +1214,7 @@ function leaveRoom() {
     gameActive = false;
     byId("onlineStatus").style.display = "none";
     byId("settings").style.display = "";
+    byId("newGameBar").style.display = "none";
     byId("gameBoard").innerHTML = "";
     byId("colorPicker").innerHTML = "";
     const c = byId("playerCodeInput");
@@ -1385,6 +1423,7 @@ function renderOnlineState(st) {
     if (selectedColorIndex >= numColors) selectedColorIndex = 0;
 
     byId("settings").style.display = "none";   // בחדר אין צורך בהגדרות
+    byId("newGameBar").style.display = "none"; // זה כפתור של המשחק המקומי, לא רלוונטי כאן
     buildColorPicker();
     renderOnlineStatus(st);
 
@@ -1479,11 +1518,13 @@ function renderOnlineState(st) {
             : `הפסדת! הקוד היה: ${secretText}`, iWon ? "win" : "lose");
     }
 
-    if (iWon && onlineConfettiRound !== st.round) {
-        onlineConfettiRound = st.round;
-        board.classList.add("win-animation");
-        if (typeof confetti === "function") {
-            confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+    if (iWon) {
+        board.classList.add("win-animation");   // תמיד, בכל render מחדש של מצב הניצחון
+        if (onlineConfettiRound !== st.round) {  // אבל את פיצוץ הקונפטי עצמו - רק פעם אחת לסיבוב
+            onlineConfettiRound = st.round;
+            if (typeof confetti === "function") {
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            }
         }
     }
 
@@ -1493,4 +1534,4 @@ function renderOnlineState(st) {
     rematchBtn.style.marginRight = "15px";
     rematchBtn.addEventListener("click", () => onlineSend({ type: "rematch" }));
     container.appendChild(rematchBtn);
-}
+}   
