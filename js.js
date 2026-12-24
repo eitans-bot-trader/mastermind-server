@@ -98,6 +98,8 @@ document.getElementById("startBtn").addEventListener("click", () => {
 
 function startGame() {
     leaveOnline();                  // אם היינו בחדר רשת, יוצאים ממנו
+    guessHistory = [];
+    document.getElementById("tipText").textContent = "";
     gameId++;                       // משחק חדש = מזהה חדש (מבטל timeouts ישנים)
     gameActive = true;
     currentRow = 0;
@@ -362,6 +364,8 @@ function onCheckGuess() {
     const fb = feedback(currentGuess, secretCode);
     paintFeedbackRow(currentRow, fb);
     lockRow(currentRow);
+    guessHistory.push({ guess: currentGuess.slice(), black: fb.black, white: fb.white });   // בשביל ה-AI
+    document.getElementById("tipText").textContent = "";
 
     // ניצחון: כל המקומות הם בולים
     if (fb.black === codeLength) {
@@ -1544,4 +1548,116 @@ function renderOnlineState(st) {
     rematchBtn.style.marginRight = "15px";
     rematchBtn.addEventListener("click", () => onlineSend({ type: "rematch" }));
     container.appendChild(rematchBtn);
+}   
+
+/* =====================================================================
+   AI קטן: יועץ טיפים
+   הוא לא מציץ בקוד הסודי! הוא רואה רק את מה שגם השחקן רואה:
+   הניחושים והפידבק. לפיהם הוא פוסל קודים שלא ייתכנו.
+   ===================================================================== */
+
+let guessHistory = [];        // [{guess, black, white}] של המשחק המקומי
+const AI_MAX_CODES = 100000;  // מעבר לזה החישוב איטי מדי בדפדפן
+
+// כל הקודים שמתאימים לכל הפידבקים שהתקבלו עד עכשיו
+function aiPossibleCodes(history) {
+    const result = [], code = [];
+    (function build() {
+        if (code.length === codeLength) {
+            const fits = history.every(h => sameFeedback(feedback(h.guess, code), h));
+            if (fits) result.push(code.slice());
+            return;
+        }
+        for (let c = 0; c < numColors; c++) {
+            if (!allowDuplicates && code.includes(c)) continue;
+            code.push(c);
+            build();
+            code.pop();
+        }
+    })();
+    return result;
 }
+
+// מדגם אקראי קטן, כדי שהחישוב יהיה מהיר
+function aiSample(list, n) {
+    if (list.length <= n) return list;
+    return Array.from({ length: n }, () => list[Math.floor(Math.random() * list.length)]);
+}
+
+// ניחוש טוב = כזה שגם בתשובה הגרועה ביותר משאיר כמה שפחות אפשרויות
+function aiBestGuess(candidates) {
+    const targets = aiSample(candidates, 500);
+    let best = candidates[0], bestWorst = Infinity;
+    for (const guess of aiSample(candidates, 100)) {
+        const groups = {};
+        for (const code of targets) {
+            const fb = feedback(guess, code);
+            const key = fb.black + "," + fb.white;
+            groups[key] = (groups[key] || 0) + 1;
+        }
+        const worst = Math.max(...Object.values(groups));
+        if (worst < bestWorst) { best = guess; bestWorst = worst; }
+    }
+    return best;
+}
+
+const aiNames = code => code.map(i => activeColors[i]).join(" • ");
+
+// טיפ לבוחר הקוד: מדרג את הקוד לפי כמות הצבעים השונים בו
+function aiCodeTip(code) {
+    if (code.length === 0 || code.includes(undefined)) {
+        return allowDuplicates
+            ? "לקוד קשה: חזור על צבע אחד או שניים, וערבב את המקומות. מלא את הקוד ולחץ שוב לדירוג."
+            : "לקוד קשה: בחר צבעים בסדר לא צפוי, לא לפי הסדר בבורר. מלא את הקוד ולחץ שוב לדירוג.";
+    }
+    const different = new Set(code).size;
+    if (different === 1) return "קוד קל: צבע אחד בלבד מתגלה מהר.";
+    if (different < code.length) return "קוד קשה: צבעים חוזרים מבלבלים את המנחש.";
+    return allowDuplicates
+        ? "קוד בינוני: כל הצבעים שונים. חזרה על צבע תקשה יותר."
+        : "קוד טוב. רק ודא שהסדר לא צפוי.";
+}
+
+// טיפ למנחש
+function aiGuessTip(history) {
+    if (history.length === 0) {
+        const open = Array.from({ length: codeLength }, (_, i) =>
+            allowDuplicates ? Math.floor(i / 2) % numColors : i);
+        return "ניחוש פתיחה טוב: " + aiNames(open);
+    }
+    if (Math.pow(numColors, codeLength) > AI_MAX_CODES) {
+        return "המשחק גדול מדי לחישוב. שנה בכל ניחוש רק דבר או שניים, ובדוק איך הפידבק משתנה.";
+    }
+    const codes = aiPossibleCodes(history);
+    if (codes.length === 0) return "אין קוד שמתאים לכל הפידבקים. כנראה אחד מהם שגוי.";
+
+    const lines = ["נשארו " + codes.length + " קודים אפשריים."];
+    const out = activeColors.filter((_, c) => !codes.some(code => code.includes(c)));
+    if (out.length) lines.push("צבעים שבטוח לא בקוד: " + out.join(", "));
+    for (let i = 0; i < codeLength; i++) {
+        if (codes.every(code => code[i] === codes[0][i])) {
+            lines.push("במקום " + (i + 1) + " בטוח: " + activeColors[codes[0][i]]);
+        }
+    }
+    lines.push("ניחוש מוצע: " + aiNames(aiBestGuess(codes)));
+    return lines.join("\n");
+}
+
+// מחליט איזה טיפ מתאים למצב הנוכחי
+function aiTip() {
+    if (gameMode === "online" && onlineState) {
+        const st = onlineState;
+        if (st.phase === "setting_code" && st.role === "maker") return aiCodeTip(currentGuess);
+        if (st.phase === "guessing" && st.role === "guesser") return aiGuessTip(st.guesses);
+        return "אין כרגע טיפ, זה התור של היריב.";
+    }
+    if (byId("playerCodeInput").style.display === "flex" && gameMode !== "computerPaper") {
+        return aiCodeTip(currentGuess);
+    }
+    if (gameActive && (gameMode === "playerVsComputer" || gameMode === "playerVsPlayer")) {
+        return aiGuessTip(guessHistory);
+    }
+    return "טיפים זמינים כשאתה בוחר קוד או מנחש.";
+}
+
+byId("tipBtn").addEventListener("click", () => { byId("tipText").textContent = aiTip(); });
