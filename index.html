@@ -636,6 +636,13 @@
             background-size: 14px 9px;
             cursor: pointer;
         }
+
+        /* רקע: פיקאות עדינות בצבעי המשחק, כדי שהצדדים לא יהיו ריקים */
+        body {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg opacity='.16'%3E%3Ccircle cx='30' cy='40' r='14' fill='%23ff6f3c'/%3E%3Ccircle cx='170' cy='25' r='7' fill='%231fb6a8'/%3E%3Ccircle cx='100' cy='110' r='9' fill='%234e7bff'/%3E%3Ccircle cx='222' cy='130' r='15' fill='%23ffb020'/%3E%3Ccircle cx='45' cy='190' r='7' fill='%23c24ee0'/%3E%3Ccircle cx='155' cy='215' r='12' fill='%23ff4d6d'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2'%3E%3Ccircle cx='110' cy='40' r='11'/%3E%3Ccircle cx='20' cy='120' r='8'/%3E%3Ccircle cx='175' cy='105' r='6'/%3E%3Ccircle cx='100' cy='180' r='13'/%3E%3Ccircle cx='230' cy='230' r='8'/%3E%3C/g%3E%3C/svg%3E"),
+                linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%);
+        }
+        #adminList .edit { background-color: #4e7bff; }
     </style>
 </head>
 <body>
