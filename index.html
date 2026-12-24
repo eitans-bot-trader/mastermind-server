@@ -643,6 +643,11 @@
                 linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%);
         }
         #adminList .edit { background-color: #4e7bff; }
+
+        #tips { position: relative; z-index: 1; max-width: 600px; margin: 12px auto; text-align: center; }
+        #tipBtn { background: var(--gold); color: #1b1f3b; border: none; border-radius: 999px; padding: 9px 22px; font: 700 1em 'Heebo', sans-serif; cursor: pointer; }
+        #tipText { white-space: pre-line; color: #eef1fb; margin-top: 10px; line-height: 1.7; }
+        #tipText:not(:empty) { background: #1a2747; border: 1px solid #31416b; border-radius: 16px; padding: 12px 16px; }
     </style>
 </head>
 <body>
@@ -763,6 +768,12 @@
 
     <!-- הודעות המשחק: "ניצחת!", "תורך לנחש", שגיאות וכו' -->
     <div id="message"></div>
+
+    <!-- ה-AI הקטן: כפתור טיפ -->
+    <div id="tips">
+        <button id="tipBtn">💡 טיפ</button>
+        <div id="tipText"></div>
+    </div>
 
     <!-- טבלת השיאים: נשמרת אצלך בדפדפן (לא בשרת), ומציגה את המנצחים הכי טובים -->
     <div id="leaderboard">
