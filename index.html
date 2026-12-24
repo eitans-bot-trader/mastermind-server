@@ -563,6 +563,10 @@
         .win-animation { /* מחלקה שה-JS מוסיף בניצחון */
             animation: winPulse 0.6s ease-in-out 2; /* מריץ את האנימציה פעמיים, 0.6 שניות כל אחת */
         }
+        /* מלבנים ריקים לא מוצגים (לפני שהמשחק מתחיל) */
+        #colorPicker:empty, #gameBoard:empty { /* רק כשאין בתוכם כלום */
+            display: none; /* מסתיר לגמרי */
+        }
     </style>
 </head>
 <body>
