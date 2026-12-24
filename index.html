@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8" />
@@ -48,33 +48,33 @@
             overflow-x: hidden;
         }
 
-            /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
+        /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
            רק מוסיפים חיים לרקע הכהה. קבועים למסך כדי שלא "יזוזו" עם הגלילה. */
-            body::before, body::after {
-                content: "";
-                position: fixed;
-                border-radius: 50%;
-                filter: blur(60px);
-                opacity: 0.35;
-                z-index: 0;
-                pointer-events: none;
-            }
+        body::before, body::after {
+            content: "";
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.35;
+            z-index: 0;
+            pointer-events: none;
+        }
 
-            body::before {
-                width: 320px;
-                height: 320px;
-                top: -80px;
-                right: -60px;
-                background: var(--accent);
-            }
+        body::before {
+            width: 320px;
+            height: 320px;
+            top: -80px;
+            right: -60px;
+            background: var(--accent);
+        }
 
-            body::after {
-                width: 360px;
-                height: 360px;
-                bottom: -100px;
-                left: -80px;
-                background: var(--teal);
-            }
+        body::after {
+            width: 360px;
+            height: 360px;
+            bottom: -100px;
+            left: -80px;
+            background: var(--teal);
+        }
 
         /* כל התוכן בפועל מעל כתמי הרקע */
         h1, .byline, #settings, #onlineStatus, #colorPicker, #playerCodeInput,
@@ -84,15 +84,8 @@
         }
 
         @keyframes panelIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         h1 {
@@ -162,7 +155,8 @@
             #settings select {
                 appearance: none;
                 -webkit-appearance: none;
-                background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%), linear-gradient(135deg, var(--teal) 50%, transparent 50%);
+                background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%),
+                                   linear-gradient(135deg, var(--teal) 50%, transparent 50%);
                 background-position: left 16px center, left 10px center;
                 background-size: 7px 7px, 7px 7px;
                 background-repeat: no-repeat;
@@ -315,6 +309,28 @@
                 cursor: pointer;
             }
 
+        #newGameBar {
+            max-width: 600px;
+            margin: 16px auto;
+            text-align: center;
+        }
+
+        #newGameBtn {
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 9px 20px;
+            font-size: 0.95em;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(31, 182, 168, 0.35);
+        }
+
+            #newGameBtn:hover {
+                filter: brightness(1.06);
+            }
+
         #colorPicker {
             max-width: 600px;
             margin: 18px auto;
@@ -448,9 +464,9 @@
             cursor: pointer;
         }
 
-            .checkBtn:hover, .clearBtn:hover {
-                filter: brightness(1.08);
-            }
+        .checkBtn:hover, .clearBtn:hover {
+            filter: brightness(1.08);
+        }
 
         #message {
             max-width: 600px;
@@ -644,6 +660,12 @@
                 <div id="adminList"></div>
             </div>
         </div>
+    </div>
+
+    <!-- מוצג רק תוך כדי משחק מקומי (לא ברשת), כדי לפנות מקום ולתת דרך לחזור
+         להגדרות בלי לרענן את הדף -->
+    <div id="newGameBar" style="display:none;">
+        <button id="newGameBtn">⚙️ הגדרות / משחק חדש</button>
     </div>
 
     <!-- שורת מצב כשמשחקים ברשת: שם החדר, שם היריב, ניצחונות, ותפקיד (מגדיר/מנחש) -->
