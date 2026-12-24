@@ -378,7 +378,8 @@ function onCheckGuess() {
         // טבלת שיאים רק במצב נגד מחשב (במצב שני שחקנים הקוד לא אקראי)
         if (gameMode === "playerVsComputer") {
             setTimeout(() => {
-                let playerName = prompt("כל הכבוד! הכנס את שמך לטבלת השיאים:", "שחקן") || "אנונימי";
+                // אם כבר התחברו בדפדפן הזה, שם המשתמש נכנס לטבלה בלי לשאול
+                let playerName = localStorage.getItem("mastermindUser") || prompt("כל הכבוד! הכנס את שמך לטבלת השיאים:", "שחקן") || "אנונימי";
                 playerName = playerName.trim().slice(0, 20) || "אנונימי";   // מגבילים אורך
                 saveScore(playerName, attempts);
             }, 500);
@@ -1087,6 +1088,7 @@ byId("authPass").addEventListener("keydown", e => { if (e.key === "Enter") doAut
 
 // התנתקות מהחשבון (סוגרת את החיבור)
 byId("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("mastermindUser");
     leaveOnline();
     setAuthMsg("", true);
 });
@@ -1147,6 +1149,7 @@ function connectOnline(onOpen) {
             case "auth_ok":
                 onlineUser = { username: msg.username, isAdmin: !!msg.is_admin };
                 byId("authPass").value = "";            // לא משאירים סיסמה בשדה
+                localStorage.setItem("mastermindUser", msg.username);   // בשביל טבלת השיאים
                 byId("loggedInAs").textContent =
                     "מחובר כ-" + msg.username + (msg.is_admin ? " (מנהל)" : "");
                 byId("adminSection").style.display = msg.is_admin ? "block" : "none";
@@ -1269,6 +1272,13 @@ function renderAdminList(list) {
             row.appendChild(adminButton("דחה", "remove", () =>
                 onlineSend({ type: "admin_delete", username: u.username })));
         } else if (!u.is_admin) {
+            row.appendChild(adminButton("ערוך", "edit", () => {
+                const name = prompt("שם משתמש:", u.username);
+                if (name === null) return;                       // לחצו על ביטול
+                const pass = prompt("סיסמה חדשה (להשאיר ריק כדי לא לשנות):", "");
+                if (pass === null) return;
+                onlineSend({ type: "admin_edit", username: u.username, new_username: name, new_password: pass });
+            }));
             row.appendChild(adminButton("מחק", "remove", () => {
                 if (confirm(`למחוק את המשתמש ${u.username}? אם הוא מחובר, הוא ינותק.`)) {
                     onlineSend({ type: "admin_delete", username: u.username });
@@ -1534,4 +1544,4 @@ function renderOnlineState(st) {
     rematchBtn.style.marginRight = "15px";
     rematchBtn.addEventListener("click", () => onlineSend({ type: "rematch" }));
     container.appendChild(rematchBtn);
-}   
+}
