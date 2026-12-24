@@ -11,557 +11,557 @@
            מערכת עיצוב: "ליל משחקים" - רקע כחול-לילי עמוק, לוח לבן מואר,
            ושני צבעי הדגשה (כתום-קורל וטורקיז) שמתכתבים עם צבעי הפיקאות.
            --------------------------------------------------------------- */
-        :root {
-            --bg-top: #101b3d;
-            --bg-bottom: #1d3f6e;
-            --panel: #ffffff;
-            --ink: #1b1f3b;
-            --ink-muted: #5b6478;
-            --accent: #ff6f3c;
-            --accent-dark: #e8551f;
-            --teal: #1fb6a8;
-            --teal-dark: #178f84;
-            --success: #06c293;
-            --danger: #ff4d6d;
-            --danger-dark: #e13456;
-            --gold: #ffb020;
-            --shadow: 0 12px 28px rgba(9, 18, 44, 0.28);
-            --radius: 16px;
+        :root { /* משתנים גלובליים לכל הדף */
+            --bg-top: #101b3d; /* צבע הרקע העליון */
+            --bg-bottom: #1d3f6e; /* צבע הרקע התחתון */
+            --panel: #ffffff; /* צבע הפאנלים */
+            --ink: #1b1f3b; /* צבע הטקסט הראשי */
+            --ink-muted: #5b6478; /* צבע טקסט משני */
+            --accent: #ff6f3c; /* צבע הדגשה כתום */
+            --accent-dark: #e8551f; /* כתום כהה */
+            --teal: #1fb6a8; /* טורקיז */
+            --teal-dark: #178f84; /* טורקיז כהה */
+            --success: #06c293; /* ירוק להצלחה */
+            --danger: #ff4d6d; /* אדום לסכנה */
+            --danger-dark: #e13456; /* אדום כהה */
+            --gold: #ffb020; /* זהב */
+            --shadow: 0 12px 28px rgba(9, 18, 44, 0.28); /* צל אחיד לפאנלים */
+            --radius: 16px; /* עיגול פינות אחיד */
         }
 
-        @import url('https://fonts.googleapis.com/css2?family=Varela+Round&family=Heebo:wght@400;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Varela+Round&family=Heebo:wght@400;500;700&display=swap'); /* טעינת גופנים מגוגל */
 
-        * {
-            box-sizing: border-box;
+        * { /* כל האלמנטים */
+            box-sizing: border-box; /* padding ו-border נכללים ברוחב ובגובה */
         }
 
-        body {
-            font-family: 'Heebo', Arial, sans-serif;
-            color: var(--ink);
-            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            margin: 0;
-            padding: 28px 16px 60px 16px;
-            direction: rtl;
-            position: relative;
-            overflow-x: hidden;
+        body { /* גוף הדף */
+            font-family: 'Heebo', Arial, sans-serif; /* גופן ראשי, ואם אינו זמין Arial */
+            color: var(--ink); /* צבע טקסט */
+            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%); /* רקע במעבר צבעים אלכסוני */
+            background-attachment: fixed; /* הרקע לא זז בגלילה */
+            min-height: 100vh; /* לפחות בגובה המסך */
+            margin: 0; /* בלי שוליים חיצוניים */
+            padding: 28px 16px 60px 16px; /* ריווח פנימי: למעלה, צדדים, למטה */
+            direction: rtl; /* כיוון מימין לשמאל */
+            position: relative; /* בסיס למיקום ולשכבות */
+            overflow-x: hidden; /* מסתיר גלישה לצדדים */
         }
 
         /* "כתמי אור" דקורטיביים ברקע - מטושטשים, עמומים, לא מפריעים לקריאה,
            רק מוסיפים חיים לרקע הכהה. קבועים למסך כדי שלא "יזוזו" עם הגלילה. */
-        body::before, body::after {
-            content: "";
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(60px);
-            opacity: 0.35;
-            z-index: 0;
-            pointer-events: none;
+        body::before, body::after { /* שני עיגולים דקורטיביים */
+            content: ""; /* חובה כדי שהפסאודו-אלמנט יופיע */
+            position: fixed; /* מקובע למסך */
+            border-radius: 50%; /* צורת עיגול */
+            filter: blur(60px); /* טשטוש */
+            opacity: 0.35; /* שקיפות */
+            z-index: 0; /* שכבה אחורית */
+            pointer-events: none; /* לא חוסם לחיצות */
         }
 
-        body::before {
-            width: 320px;
-            height: 320px;
-            top: -80px;
-            right: -60px;
-            background: var(--accent);
+        body::before { /* הכתם הראשון */
+            width: 320px; /* רוחב */
+            height: 320px; /* גובה */
+            top: -80px; /* מיקום מלמעלה (חלקית מחוץ למסך) */
+            right: -60px; /* מיקום מימין */
+            background: var(--accent); /* צבע כתום */
         }
 
-        body::after {
-            width: 360px;
-            height: 360px;
-            bottom: -100px;
-            left: -80px;
-            background: var(--teal);
+        body::after { /* הכתם השני */
+            width: 360px; /* רוחב */
+            height: 360px; /* גובה */
+            bottom: -100px; /* מיקום מלמטה */
+            left: -80px; /* מיקום משמאל */
+            background: var(--teal); /* צבע טורקיז */
         }
 
         /* כל התוכן בפועל מעל כתמי הרקע */
-        h1, .byline, #settings, #onlineStatus, #colorPicker, #playerCodeInput,
-        #gameBoard, #message, #leaderboard {
-            position: relative;
-            z-index: 1;
+        h1, .byline, #settings, #onlineStatus, #colorPicker, #playerCodeInput, /* אלמנטי התוכן */
+        #gameBoard, #message, #leaderboard { /* המשך רשימת הסלקטורים */
+            position: relative; /* מאפשר להשתמש ב-z-index */
+            z-index: 1; /* מעל כתמי הרקע */
         }
 
-        @keyframes panelIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+        @keyframes panelIn { /* אנימציית כניסה של פאנל */
+            from { opacity: 0; transform: translateY(10px); } /* התחלה: שקוף ו-10 פיקסלים למטה */
+            to { opacity: 1; transform: translateY(0); } /* סוף: גלוי ובמקומו */
         }
 
-        h1 {
-            text-align: center;
-            font-family: 'Varela Round', 'Heebo', sans-serif;
-            color: #ffffff;
-            font-size: 2.1em;
-            letter-spacing: 0.5px;
-            margin: 0 0 4px 0;
-            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+        h1 { /* הכותרת הראשית */
+            text-align: center; /* מרכוז */
+            font-family: 'Varela Round', 'Heebo', sans-serif; /* גופן הכותרת */
+            color: #ffffff; /* לבן */
+            font-size: 2.1em; /* גודל גופן */
+            letter-spacing: 0.5px; /* ריווח בין אותיות */
+            margin: 0 0 4px 0; /* רווח קטן מתחת */
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25); /* צל לטקסט */
         }
 
-        .byline {
-            text-align: center;
-            margin: 0 0 6px 0;
-            color: rgba(255, 255, 255, 0.72);
-            font-size: 0.95em;
+        .byline { /* שורת הקרדיט */
+            text-align: center; /* מרכוז */
+            margin: 0 0 6px 0; /* רווח מתחת */
+            color: rgba(255, 255, 255, 0.72); /* לבן חצי שקוף */
+            font-size: 0.95em; /* גופן מעט קטן */
         }
 
         /* שורת פיקאות דקורטיבית מתחת לכותרת - מהדהדת את צבעי המשחק עצמו */
-        h1::after {
-            content: "";
-            display: block;
-            width: 108px;
-            height: 10px;
-            margin: 14px auto 0 auto;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #ff6f3c, #ffb020, #1fb6a8, #4e7bff, #c24ee0, #ff4d6d);
-            background-size: 300% 100%;
+        h1::after { /* פס צבעוני אחרי הכותרת */
+            content: ""; /* תוכן ריק כדי שיופיע */
+            display: block; /* תופס שורה שלמה */
+            width: 108px; /* רוחב הפס */
+            height: 10px; /* גובה הפס */
+            margin: 14px auto 0 auto; /* רווח מעל ומרכוז */
+            border-radius: 999px; /* קצוות עגולים */
+            background: linear-gradient(90deg, #ff6f3c, #ffb020, #1fb6a8, #4e7bff, #c24ee0, #ff4d6d); /* מעבר בין צבעי המשחק */
+            background-size: 300% 100%; /* הרקע רחב פי 3, רואים רק את תחילתו */
         }
 
-        #settings {
-            max-width: 600px;
-            margin: 22px auto 20px auto;
-            padding: 24px 20px 20px 20px;
-            background: var(--panel);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            border-top: 5px solid var(--accent);
-            animation: panelIn 0.4s ease-out;
+        #settings { /* פאנל ההגדרות */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 22px auto 20px auto; /* מרכוז ורווחים */
+            padding: 24px 20px 20px 20px; /* ריווח פנימי */
+            background: var(--panel); /* רקע לבן */
+            border-radius: var(--radius); /* פינות עגולות */
+            box-shadow: var(--shadow); /* צל */
+            border-top: 5px solid var(--accent); /* פס כתום למעלה */
+            animation: panelIn 0.4s ease-out; /* הפעלת אנימציית הכניסה */
         }
 
-            #settings label, #settings select, #settings input, #settings button {
-                display: block;
-                width: 100%;
-                margin-bottom: 12px;
-                font-size: 1.1em;
-                box-sizing: border-box;
+            #settings label, #settings select, #settings input, #settings button { /* כל הרכיבים בתוך ההגדרות */
+                display: block; /* כל רכיב בשורה נפרדת */
+                width: 100%; /* רוחב מלא */
+                margin-bottom: 12px; /* רווח בין רכיבים */
+                font-size: 1.1em; /* גודל גופן */
+                box-sizing: border-box; /* הריווח נכלל ברוחב */
             }
 
-            #settings label {
-                margin-bottom: 6px;
-                color: var(--ink-muted);
-                font-weight: 500;
+            #settings label { /* תוויות */
+                margin-bottom: 6px; /* רווח קטן מתחת */
+                color: var(--ink-muted); /* צבע אפור */
+                font-weight: 500; /* עובי בינוני */
             }
 
-            #settings select, #settings input[type="number"], #settings input[type="text"], #settings input[type="password"] {
-                font-family: inherit;
-                border: 2px solid #e4e8f3;
-                border-radius: 10px;
-                padding: 9px 12px;
-                background: #fbfcff;
-                color: var(--ink);
-                transition: border-color 0.15s;
+            #settings select, #settings input[type="number"], #settings input[type="text"], #settings input[type="password"] { /* תפריטים ושדות קלט */
+                font-family: inherit; /* אותו גופן כמו ההורה */
+                border: 2px solid #e4e8f3; /* מסגרת אפורה בהירה */
+                border-radius: 10px; /* פינות עגולות */
+                padding: 9px 12px; /* ריווח פנימי */
+                background: #fbfcff; /* רקע כמעט לבן */
+                color: var(--ink); /* צבע טקסט */
+                transition: border-color 0.15s; /* שינוי צבע מסגרת חלק */
             }
 
-            #settings select {
-                appearance: none;
-                -webkit-appearance: none;
-                background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%),
-                                   linear-gradient(135deg, var(--teal) 50%, transparent 50%);
-                background-position: left 16px center, left 10px center;
-                background-size: 7px 7px, 7px 7px;
-                background-repeat: no-repeat;
-                padding-left: 32px;
+            #settings select { /* תפריט הבחירה */
+                appearance: none; /* ביטול העיצוב המקורי של הדפדפן */
+                -webkit-appearance: none; /* אותו דבר ל-Safari ו-Chrome */
+                background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%), /* חצי ראשון של חץ הבחירה */
+                                   linear-gradient(135deg, var(--teal) 50%, transparent 50%); /* חצי שני של החץ */
+                background-position: left 16px center, left 10px center; /* מיקום שני חצאי החץ */
+                background-size: 7px 7px, 7px 7px; /* גודל כל חצי */
+                background-repeat: no-repeat; /* בלי חזרה על התמונה */
+                padding-left: 32px; /* מקום לחץ בצד שמאל */
             }
 
-                #settings select:focus, #settings input:focus {
-                    outline: none;
-                    border-color: var(--teal);
+                #settings select:focus, #settings input:focus { /* כשהשדה בפוקוס */
+                    outline: none; /* ביטול קו המתאר המקורי */
+                    border-color: var(--teal); /* מסגרת טורקיז */
                 }
 
-            #settings button {
-                border: none;
-                border-radius: 10px;
-                padding: 11px 14px;
-                font-weight: 700;
-                color: white;
-                cursor: pointer;
-                transition: transform 0.08s, box-shadow 0.15s;
+            #settings button { /* כפתורי ההגדרות */
+                border: none; /* בלי מסגרת */
+                border-radius: 10px; /* פינות עגולות */
+                padding: 11px 14px; /* ריווח פנימי */
+                font-weight: 700; /* טקסט מודגש */
+                color: white; /* טקסט לבן */
+                cursor: pointer; /* סמן של יד */
+                transition: transform 0.08s, box-shadow 0.15s; /* אנימציה חלקה לתזוזה ולצל */
             }
 
         /* כפתור "התחל משחק" (הראשון מבין כפתורי #settings) מקבל את צבע ההדגשה הראשי */
-        #startBtn {
-            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-            box-shadow: 0 8px 18px rgba(255, 111, 60, 0.35);
+        #startBtn { /* כפתור התחל משחק */
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark)); /* מעבר צבעים כתום */
+            box-shadow: 0 8px 18px rgba(255, 111, 60, 0.35); /* צל כתום */
         }
 
-            #startBtn:hover {
-                transform: translateY(-1px);
-                box-shadow: 0 10px 22px rgba(255, 111, 60, 0.45);
+            #startBtn:hover { /* מעבר עכבר על הכפתור */
+                transform: translateY(-1px); /* מתרומם בפיקסל */
+                box-shadow: 0 10px 22px rgba(255, 111, 60, 0.45); /* צל חזק יותר */
             }
 
-        #loginBtn, #createRoomBtn, #joinRoomBtn {
-            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+        #loginBtn, #createRoomBtn, #joinRoomBtn { /* כפתורי התחברות וחדר */
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark)); /* מעבר צבעים טורקיז */
         }
 
-        #registerBtn {
-            background: #4e7bff;
+        #registerBtn { /* כפתור הרשמה */
+            background: #4e7bff; /* כחול */
         }
 
-        .checkbox-label {
-            display: flex !important;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            color: var(--ink-muted);
+        .checkbox-label { /* תווית עם תיבת סימון */
+            display: flex !important; /* בשורה אחת; important גובר על כלל קודם */
+            align-items: center; /* יישור אנכי לאמצע */
+            gap: 8px; /* רווח בין התיבה לטקסט */
+            cursor: pointer; /* סמן של יד */
+            color: var(--ink-muted); /* צבע אפור */
         }
 
-            .checkbox-label input {
-                width: auto !important;
-                margin-bottom: 0 !important;
-                cursor: pointer;
+            .checkbox-label input { /* תיבת הסימון עצמה */
+                width: auto !important; /* רוחב טבעי ולא מלא */
+                margin-bottom: 0 !important; /* בלי רווח תחתון */
+                cursor: pointer; /* סמן של יד */
             }
 
         /* אזור ההגדרות של משחק הרשת. מוצג רק כשנבחר מצב "ברשת" */
-        #onlinePanel {
-            display: none;
-            border-top: 2px dashed #e4e8f3;
-            margin-top: 10px;
-            padding-top: 12px;
+        #onlinePanel { /* אזור משחק הרשת */
+            display: none; /* מוסתר עד שה-JS מציג אותו */
+            border-top: 2px dashed #e4e8f3; /* קו מקווקו מפריד */
+            margin-top: 10px; /* רווח מעל */
+            padding-top: 12px; /* ריווח פנימי עליון */
         }
 
-            #onlinePanel .hint {
-                font-size: 0.9em;
-                color: var(--ink-muted);
-                margin: 0 0 12px 0;
+            #onlinePanel .hint { /* טקסט הסבר */
+                font-size: 0.9em; /* גופן קטן */
+                color: var(--ink-muted); /* אפור */
+                margin: 0 0 12px 0; /* רווח רק מתחת */
             }
 
-        #roomSection, #adminSection {
-            display: none;
+        #roomSection, #adminSection { /* אזור החדר ואזור המנהל */
+            display: none; /* מוסתרים בהתחלה */
         }
 
-        #authMsg {
-            min-height: 20px;
-            font-size: 0.95em;
-            margin-bottom: 4px;
-            color: var(--danger-dark);
-            font-weight: 500;
+        #authMsg { /* הודעות התחברות */
+            min-height: 20px; /* שומר מקום גם כשריק */
+            font-size: 0.95em; /* גודל גופן */
+            margin-bottom: 4px; /* רווח מתחת */
+            color: var(--danger-dark); /* אדום כהה */
+            font-weight: 500; /* עובי בינוני */
         }
 
-        #adminSection {
-            border-top: 2px dashed #e4e8f3;
-            margin-top: 14px;
-            padding-top: 6px;
+        #adminSection { /* אזור המנהל */
+            border-top: 2px dashed #e4e8f3; /* קו מקווקו מפריד */
+            margin-top: 14px; /* רווח מעל */
+            padding-top: 6px; /* ריווח פנימי עליון */
         }
 
-        .admin-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 8px 0;
-            border-bottom: 1px solid #eef0f8;
+        .admin-row { /* שורת משתמש ברשימת המנהל */
+            display: flex; /* פריסה בשורה */
+            align-items: center; /* יישור אנכי */
+            justify-content: space-between; /* פיזור לשני הקצוות */
+            gap: 8px; /* רווח בין פריטים */
+            padding: 8px 0; /* ריווח למעלה ולמטה */
+            border-bottom: 1px solid #eef0f8; /* קו מפריד תחתון */
         }
 
-            .admin-row .who {
-                flex: 1;
-                word-break: break-all;
+            .admin-row .who { /* שם המשתמש */
+                flex: 1; /* תופס את כל המקום הפנוי */
+                word-break: break-all; /* שובר שם ארוך */
             }
 
         /* חייב לבוא אחרי "#settings button" כדי לדרוס את הרוחב המלא שלו */
-        #adminList button {
-            display: inline-block;
-            width: auto;
-            margin: 0 0 0 4px;
-            font-size: 0.95em;
-            padding: 5px 12px;
-            border: none;
-            border-radius: 999px;
-            color: white;
-            cursor: pointer;
+        #adminList button { /* כפתורי המנהל */
+            display: inline-block; /* זה לצד זה */
+            width: auto; /* רוחב לפי התוכן */
+            margin: 0 0 0 4px; /* רווח קטן מימין בלבד (ערך שמאלי) */
+            font-size: 0.95em; /* גופן קטן */
+            padding: 5px 12px; /* ריווח פנימי */
+            border: none; /* בלי מסגרת */
+            border-radius: 999px; /* צורת גלולה */
+            color: white; /* טקסט לבן */
+            cursor: pointer; /* סמן של יד */
         }
 
-        #adminList .approve {
-            background-color: var(--success);
+        #adminList .approve { /* כפתור אישור */
+            background-color: var(--success); /* ירוק */
         }
 
-        #adminList .remove {
-            background-color: var(--danger);
+        #adminList .remove { /* כפתור הסרה */
+            background-color: var(--danger); /* אדום */
         }
 
-        .ltr-input {
-            direction: ltr;
-            text-align: left;
+        .ltr-input { /* שדה באנגלית */
+            direction: ltr; /* כתיבה משמאל לימין */
+            text-align: left; /* יישור לשמאל */
         }
 
         /* שורת מצב החדר (שם, ניצחונות, יציאה) */
-        #onlineStatus {
-            display: none;
-            max-width: 600px;
-            margin: 16px auto;
-            padding: 12px 18px;
-            background: var(--panel);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            border-top: 5px solid #4e7bff;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-            font-weight: 500;
+        #onlineStatus { /* שורת מצב החדר */
+            display: none; /* מוסתרת בהתחלה */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 16px auto; /* מרכוז */
+            padding: 12px 18px; /* ריווח פנימי */
+            background: var(--panel); /* רקע לבן */
+            border-radius: var(--radius); /* פינות עגולות */
+            box-shadow: var(--shadow); /* צל */
+            border-top: 5px solid #4e7bff; /* פס כחול למעלה */
+            align-items: center; /* יישור אנכי (פועל כשה-JS קובע flex) */
+            justify-content: space-between; /* פיזור לקצוות */
+            gap: 10px; /* רווח בין פריטים */
+            flex-wrap: wrap; /* מותר לרדת שורה */
+            font-weight: 500; /* עובי בינוני */
         }
 
-            #onlineStatus button {
-                background-color: var(--danger);
-                color: white;
-                border: none;
-                border-radius: 999px;
-                padding: 7px 14px;
-                cursor: pointer;
+            #onlineStatus button { /* כפתור בשורת המצב */
+                background-color: var(--danger); /* רקע אדום */
+                color: white; /* טקסט לבן */
+                border: none; /* בלי מסגרת */
+                border-radius: 999px; /* צורת גלולה */
+                padding: 7px 14px; /* ריווח פנימי */
+                cursor: pointer; /* סמן של יד */
             }
 
-        #newGameBar {
-            max-width: 600px;
-            margin: 16px auto;
-            text-align: center;
+        #newGameBar { /* אזור כפתור משחק חדש */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 16px auto; /* מרכוז */
+            text-align: center; /* מרכוז התוכן */
         }
 
-        #newGameBtn {
-            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
-            color: white;
-            border: none;
-            border-radius: 999px;
-            padding: 9px 20px;
-            font-size: 0.95em;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 6px 14px rgba(31, 182, 168, 0.35);
+        #newGameBtn { /* כפתור משחק חדש */
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark)); /* מעבר צבעים טורקיז */
+            color: white; /* טקסט לבן */
+            border: none; /* בלי מסגרת */
+            border-radius: 999px; /* צורת גלולה */
+            padding: 9px 20px; /* ריווח פנימי */
+            font-size: 0.95em; /* גודל גופן */
+            font-weight: 700; /* מודגש */
+            cursor: pointer; /* סמן של יד */
+            box-shadow: 0 6px 14px rgba(31, 182, 168, 0.35); /* צל טורקיז */
         }
 
-            #newGameBtn:hover {
-                filter: brightness(1.06);
+            #newGameBtn:hover { /* מעבר עכבר */
+                filter: brightness(1.06); /* מבהיר מעט */
             }
 
-        #colorPicker {
-            max-width: 600px;
-            margin: 18px auto;
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            padding: 12px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: var(--radius);
+        #colorPicker { /* בחירת הצבעים */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 18px auto; /* מרכוז */
+            display: flex; /* פריסת flex */
+            justify-content: center; /* מרכוז אופקי */
+            flex-wrap: wrap; /* מותר לרדת שורה */
+            padding: 12px; /* ריווח פנימי */
+            background: rgba(255, 255, 255, 0.08); /* לבן שקוף מאוד */
+            border-radius: var(--radius); /* פינות עגולות */
         }
 
-        .colorOption {
-            width: 34px;
-            height: 34px;
-            margin: 5px;
-            border: 3px solid rgba(255, 255, 255, 0.55);
-            border-radius: 50%;
-            cursor: pointer;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
-            transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+        .colorOption { /* עיגול צבע לבחירה */
+            width: 34px; /* רוחב */
+            height: 34px; /* גובה */
+            margin: 5px; /* רווח מסביב */
+            border: 3px solid rgba(255, 255, 255, 0.55); /* מסגרת לבנה חצי שקופה */
+            border-radius: 50%; /* עיגול */
+            cursor: pointer; /* סמן של יד */
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); /* צל */
+            transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s; /* מעברים חלקים */
         }
 
-            .colorOption:hover {
-                transform: scale(1.12);
+            .colorOption:hover { /* מעבר עכבר */
+                transform: scale(1.12); /* הגדלה */
             }
 
-            .colorOption.selected {
-                border-color: var(--gold);
-                box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.4), 0 3px 10px rgba(0, 0, 0, 0.3);
-                transform: scale(1.08);
+            .colorOption.selected { /* הצבע שנבחר */
+                border-color: var(--gold); /* מסגרת זהב */
+                box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.4), 0 3px 10px rgba(0, 0, 0, 0.3); /* טבעת זהב וצל */
+                transform: scale(1.08); /* הגדלה קלה */
             }
 
-        #gameBoard {
-            max-width: 600px;
-            margin: 20px auto;
-            background: var(--panel);
-            padding: 22px 18px 18px 18px;
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            border-top: 5px solid var(--teal);
-            transition: transform 0.3s;
-            animation: panelIn 0.4s ease-out;
+        #gameBoard { /* לוח המשחק */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 20px auto; /* מרכוז */
+            background: var(--panel); /* רקע לבן */
+            padding: 22px 18px 18px 18px; /* ריווח פנימי */
+            border-radius: var(--radius); /* פינות עגולות */
+            box-shadow: var(--shadow); /* צל */
+            border-top: 5px solid var(--teal); /* פס טורקיז למעלה */
+            transition: transform 0.3s; /* מעבר חלק לשינוי גודל */
+            animation: panelIn 0.4s ease-out; /* אנימציית כניסה */
         }
 
-        .row {
-            display: flex;
-            align-items: center;
+        .row { /* שורת ניחוש */
+            display: flex; /* המשבצות בשורה */
+            align-items: center; /* יישור אנכי */
             /* אם אין מספיק מקום (קוד ארוך, או שדות פידבק ידני),
                האלמנטים יורדים לשורה חדשה במקום להידחס */
-            flex-wrap: wrap;
-            margin-bottom: 10px;
-            padding: 6px 8px;
-            border-radius: 10px;
+            flex-wrap: wrap; /* ירידת שורה כשאין מקום */
+            margin-bottom: 10px; /* רווח בין שורות */
+            padding: 6px 8px; /* ריווח פנימי */
+            border-radius: 10px; /* פינות עגולות */
         }
 
-            .row:nth-child(odd) {
-                background: #f6f8fd;
+            .row:nth-child(odd) { /* כל שורה אי-זוגית */
+                background: #f6f8fd; /* רקע תכלת בהיר */
             }
 
-        .cell {
-            width: 30px;
-            height: 30px;
+        .cell { /* משבצת צבע */
+            width: 30px; /* רוחב */
+            height: 30px; /* גובה */
             /* התיקון לאליפסה: בלי השורה הזו flexbox מכווץ את המשבצות לרוחב
                כשהשורה צפופה, והגובה נשאר 30, ולכן העיגול נהיה אליפסה */
-            flex-shrink: 0;
+            flex-shrink: 0; /* לא מתכווצת */
             /* ביטחון נוסף: המשבצת תמיד נשארת ביחס 1:1 */
-            aspect-ratio: 1 / 1;
-            margin: 0 4px;
-            border-radius: 50%;
-            background-color: #e4e8f3;
-            border: 2px solid #c7cee3;
-            cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
+            aspect-ratio: 1 / 1; /* יחס 1:1 */
+            margin: 0 4px; /* רווח מהצדדים */
+            border-radius: 50%; /* עיגול */
+            background-color: #e4e8f3; /* אפור כשריקה */
+            border: 2px solid #c7cee3; /* מסגרת אפורה */
+            cursor: pointer; /* סמן של יד */
+            transition: background-color 0.2s, transform 0.1s; /* מעברים חלקים */
         }
 
-            .cell:hover {
-                transform: scale(1.06);
+            .cell:hover { /* מעבר עכבר */
+                transform: scale(1.06); /* הגדלה קלה */
             }
 
-            .cell.locked {
-                cursor: default;
-                opacity: 0.9;
-                border-color: rgba(0, 0, 0, 0.15);
+            .cell.locked { /* משבצת נעולה */
+                cursor: default; /* סמן רגיל */
+                opacity: 0.9; /* מעט שקופה */
+                border-color: rgba(0, 0, 0, 0.15); /* מסגרת כהה שקופה */
             }
 
-        .feedback {
-            display: flex;
-            margin-right: 15px;
-            min-width: 60px;
-            justify-content: flex-start;
-            flex-wrap: wrap;
-            align-items: center;
+        .feedback { /* אזור הפידבק */
+            display: flex; /* פריסה בשורה */
+            margin-right: 15px; /* רווח מימין */
+            min-width: 60px; /* רוחב מינימלי, שומר על יישור */
+            justify-content: flex-start; /* מתחיל מצד ההתחלה (ימין) */
+            flex-wrap: wrap; /* מותר לרדת שורה */
+            align-items: center; /* יישור אנכי */
         }
 
-            .feedback .dot {
-                width: 12px;
-                height: 12px;
+            .feedback .dot { /* נקודת פידבק */
+                width: 12px; /* רוחב */
+                height: 12px; /* גובה */
                 /* גם נקודות הפידבק לא אמורות להתכווץ לאליפסה */
-                flex-shrink: 0;
-                border-radius: 50%;
-                margin: 2px;
-                border: 1px solid rgba(0, 0, 0, 0.35);
+                flex-shrink: 0; /* לא מתכווצת */
+                border-radius: 50%; /* עיגול */
+                margin: 2px; /* רווח בין נקודות */
+                border: 1px solid rgba(0, 0, 0, 0.35); /* מסגרת דקה */
             }
 
-        .rowActions {
-            display: flex;
-            gap: 6px;
-            margin-right: 10px;
-            align-items: center;
+        .rowActions { /* כפתורי השורה */
+            display: flex; /* פריסה בשורה */
+            gap: 6px; /* רווח בין כפתורים */
+            margin-right: 10px; /* רווח מימין */
+            align-items: center; /* יישור אנכי */
         }
 
-        .checkBtn {
-            background: linear-gradient(135deg, var(--success), var(--teal-dark));
-            color: white;
-            border: none;
-            border-radius: 999px;
-            padding: 6px 14px;
-            font-size: 0.9em;
-            font-weight: 600;
-            cursor: pointer;
+        .checkBtn { /* כפתור בדיקה */
+            background: linear-gradient(135deg, var(--success), var(--teal-dark)); /* מעבר צבעים ירוק-טורקיז */
+            color: white; /* טקסט לבן */
+            border: none; /* בלי מסגרת */
+            border-radius: 999px; /* צורת גלולה */
+            padding: 6px 14px; /* ריווח פנימי */
+            font-size: 0.9em; /* גופן קטן */
+            font-weight: 600; /* חצי מודגש */
+            cursor: pointer; /* סמן של יד */
         }
 
-        .clearBtn {
-            background: linear-gradient(135deg, var(--danger), var(--danger-dark));
-            color: white;
-            border: none;
-            border-radius: 999px;
-            padding: 6px 14px;
-            font-size: 0.9em;
-            font-weight: 600;
-            cursor: pointer;
+        .clearBtn { /* כפתור ניקוי */
+            background: linear-gradient(135deg, var(--danger), var(--danger-dark)); /* מעבר צבעים אדום */
+            color: white; /* טקסט לבן */
+            border: none; /* בלי מסגרת */
+            border-radius: 999px; /* צורת גלולה */
+            padding: 6px 14px; /* ריווח פנימי */
+            font-size: 0.9em; /* גופן קטן */
+            font-weight: 600; /* חצי מודגש */
+            cursor: pointer; /* סמן של יד */
         }
 
-        .checkBtn:hover, .clearBtn:hover {
-            filter: brightness(1.08);
+        .checkBtn:hover, .clearBtn:hover { /* מעבר עכבר על שני הכפתורים */
+            filter: brightness(1.08); /* מבהיר */
         }
 
-        #message {
-            max-width: 600px;
-            margin: 16px auto;
-            font-weight: 700;
-            font-size: 1.3em;
-            min-height: 24px;
-            text-align: center;
-            color: #ffffff;
-            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
+        #message { /* הודעות המשחק */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 16px auto; /* מרכוז */
+            font-weight: 700; /* מודגש */
+            font-size: 1.3em; /* גופן גדול */
+            min-height: 24px; /* שומר מקום גם כשריק */
+            text-align: center; /* מרכוז טקסט */
+            color: #ffffff; /* לבן */
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3); /* צל לטקסט */
         }
 
-        #playerCodeInput {
-            max-width: 600px;
-            margin: 10px auto 20px auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+        #playerCodeInput { /* אזור הזנת הקוד הסודי */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 10px auto 20px auto; /* מרכוז ורווחים */
+            display: flex; /* פריסה בשורה */
+            justify-content: center; /* מרכוז אופקי */
+            align-items: center; /* יישור אנכי */
+            gap: 8px; /* רווח בין פריטים */
+            flex-wrap: wrap; /* מותר לרדת שורה */
         }
 
-        #leaderboard {
-            max-width: 600px;
-            margin: 20px auto;
-            background: var(--panel);
-            padding: 22px 18px 18px 18px;
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            border-top: 5px solid var(--gold);
-            animation: panelIn 0.4s ease-out;
+        #leaderboard { /* טבלת השיאים (הפאנל) */
+            max-width: 600px; /* רוחב מרבי */
+            margin: 20px auto; /* מרכוז */
+            background: var(--panel); /* רקע לבן */
+            padding: 22px 18px 18px 18px; /* ריווח פנימי */
+            border-radius: var(--radius); /* פינות עגולות */
+            box-shadow: var(--shadow); /* צל */
+            border-top: 5px solid var(--gold); /* פס זהב למעלה */
+            animation: panelIn 0.4s ease-out; /* אנימציית כניסה */
         }
 
-            #leaderboard h2 {
-                text-align: center;
-                margin-top: 0;
-                font-family: 'Varela Round', 'Heebo', sans-serif;
-                color: var(--ink);
+            #leaderboard h2 { /* כותרת הטבלה */
+                text-align: center; /* מרכוז */
+                margin-top: 0; /* בלי רווח מעל */
+                font-family: 'Varela Round', 'Heebo', sans-serif; /* גופן כותרות */
+                color: var(--ink); /* צבע טקסט */
             }
 
-        #scoresTable {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
+        #scoresTable { /* הטבלה עצמה */
+            width: 100%; /* רוחב מלא */
+            border-collapse: collapse; /* מסגרות תאים מאוחדות */
+            margin-top: 10px; /* רווח מעל */
         }
 
-            #scoresTable th, #scoresTable td {
-                border: 1px solid #eef0f8;
-                padding: 9px 8px;
-                text-align: center;
+            #scoresTable th, #scoresTable td { /* כל התאים */
+                border: 1px solid #eef0f8; /* מסגרת דקה */
+                padding: 9px 8px; /* ריווח פנימי */
+                text-align: center; /* מרכוז */
             }
 
-            #scoresTable th {
-                background-color: #fff4e3;
-                color: var(--accent-dark);
+            #scoresTable th { /* תאי הכותרת */
+                background-color: #fff4e3; /* רקע קרם */
+                color: var(--accent-dark); /* טקסט כתום כהה */
             }
 
-            #scoresTable tbody tr:nth-child(odd) {
-                background-color: #f6f8fd;
+            #scoresTable tbody tr:nth-child(odd) { /* שורות אי-זוגיות */
+                background-color: #f6f8fd; /* רקע תכלת בהיר */
             }
 
-        .reset-scores-btn {
-            background: linear-gradient(135deg, var(--gold), var(--accent));
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 10px 12px;
-            cursor: pointer;
-            margin-top: 14px;
-            width: 100%;
-            font-size: 1em;
-            font-weight: 700;
+        .reset-scores-btn { /* כפתור איפוס שיאים */
+            background: linear-gradient(135deg, var(--gold), var(--accent)); /* מעבר צבעים זהב-כתום */
+            color: white; /* טקסט לבן */
+            border: none; /* בלי מסגרת */
+            border-radius: 10px; /* פינות עגולות */
+            padding: 10px 12px; /* ריווח פנימי */
+            cursor: pointer; /* סמן של יד */
+            margin-top: 14px; /* רווח מעל */
+            width: 100%; /* רוחב מלא */
+            font-size: 1em; /* גודל גופן רגיל */
+            font-weight: 700; /* מודגש */
         }
 
-            .reset-scores-btn:hover {
-                filter: brightness(1.05);
+            .reset-scores-btn:hover { /* מעבר עכבר */
+                filter: brightness(1.05); /* מבהיר מעט */
             }
 
-        @keyframes winPulse {
-            0% {
-                transform: scale(1);
+        @keyframes winPulse { /* אנימציית ניצחון */
+            0% { /* התחלה */
+                transform: scale(1); /* גודל רגיל */
             }
 
-            50% {
-                transform: scale(1.03);
-                box-shadow: 0 0 26px var(--gold);
+            50% { /* אמצע */
+                transform: scale(1.03); /* הגדלה קלה */
+                box-shadow: 0 0 26px var(--gold); /* זוהר זהב */
             }
 
-            100% {
-                transform: scale(1);
+            100% { /* סוף */
+                transform: scale(1); /* חזרה לגודל רגיל */
             }
         }
 
-        .win-animation {
-            animation: winPulse 0.6s ease-in-out 2;
+        .win-animation { /* מחלקה שה-JS מוסיף בניצחון */
+            animation: winPulse 0.6s ease-in-out 2; /* מריץ את האנימציה פעמיים, 0.6 שניות כל אחת */
         }
     </style>
 </head>
