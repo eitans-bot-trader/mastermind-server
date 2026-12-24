@@ -29,7 +29,7 @@
 כטקסט גלוי. זה סביר לרשת ביתית, אבל אל תשתמשו בסיסמה שאתם משתמשים בה בשירותים אחרים.
 
 שמירת משתמשים - שני מצבים:
-  * מקומי (ברירת מחדל): טבלת users בקובץ mastermind.db (SQLite).
+  * מקומי (ברירת מחדל): נשמר בקובץ users.json שליד השרת, בדיוק כמו קודם.
   * ענן: אם מוגדר משתנה הסביבה DATABASE_URL (כתובת חיבור ל-Postgres), המשתמשים
     נשמרים שם במקום בקובץ. זה הכרחי כשמעלים את השרת לאחסון כמו Render, כי שם
     הדיסק המקומי נמחק בכל הפעלה מחדש - קובץ היה "נעלם" מדי פעם.
@@ -48,16 +48,13 @@ import random
 import re
 import secrets
 import socket
-import sqlite3
 import sys
 import time
-from contextlib import closing
 
 from aiohttp import WSMsgType, web
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-USERS_FILE = os.path.join(BASE_DIR, "users.json")     # הקובץ הישן (להעברה)
-DB_FILE = os.path.join(BASE_DIR, "mastermind.db")     # מסד נתונים מקומי (SQLite)
+USERS_FILE = os.path.join(BASE_DIR, "users.json")
 
 # אם מוגדר, המשתמשים נשמרים ב-Postgres (לאחסון בענן) במקום בקובץ המקומי.
 # ראו init_db / load_users / save_users.
@@ -89,102 +86,55 @@ admin_sockets = set() # חיבורים של מנהלים מחוברים (לעד�
 failed_logins = {}    # כתובת IP -> רשימת זמנים של כישלונות
 
 
-# ---- SQL: כל משתמש הוא שורה בטבלה users ----
-CREATE_SQL = """
-    CREATE TABLE IF NOT EXISTS users (
-        user_key TEXT PRIMARY KEY,   -- שם המשתמש באותיות קטנות, ייחודי
-        username TEXT NOT NULL,
-        salt     TEXT NOT NULL,
-        hash     TEXT NOT NULL,      -- hash של הסיסמה, לא הסיסמה עצמה
-        approved BOOLEAN NOT NULL,
-        is_admin BOOLEAN NOT NULL,
-        created  BIGINT NOT NULL
-    )
-"""
-SELECT_SQL = "SELECT * FROM users"
-# הוספת משתמש, ואם הוא כבר קיים - עדכון השורה שלו
-UPSERT_SQL = """
-    INSERT INTO users (user_key, username, salt, hash, approved, is_admin, created)
-    VALUES ($1, $2, $3, $4, $5, $6, $7)
-    ON CONFLICT (user_key) DO UPDATE SET
-        username = EXCLUDED.username, salt = EXCLUDED.salt, hash = EXCLUDED.hash,
-        approved = EXCLUDED.approved, is_admin = EXCLUDED.is_admin,
-        created = EXCLUDED.created
-"""
-DELETE_SQL = "DELETE FROM users WHERE user_key = $1"
-FIELDS = ("username", "salt", "hash", "approved", "is_admin", "created")
-save_lock = asyncio.Lock()   # שתי שמירות לא ירוצו במקביל
-
-
-def open_sqlite():
-    return sqlite3.connect(DB_FILE)
-
-
 async def init_db():
-    """יוצר את הטבלה: ב-Postgres אם DATABASE_URL מוגדר, אחרת בקובץ SQLite."""
+    """מתחבר ל-Postgres ומכין את הטבלה, רק אם DATABASE_URL מוגדר. במצב מקומי
+    (בלי DATABASE_URL) זו פונקציה ריקה - ממשיכים לעבוד עם הקובץ כרגיל."""
     global db_pool
     if not DATABASE_URL:
-        with closing(open_sqlite()) as db, db:
-            db.execute(CREATE_SQL)
         return
     import asyncpg   # יבוא רק כשבאמת צריך, כדי שלא יהיה הכרחי במצב מקומי
     db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=5)
     async with db_pool.acquire() as conn:
-        await conn.execute(CREATE_SQL)
-
-
-async def load_old_users():
-    """המשתמשים מהשיטה הקודמת (JSON), להעברה חד-פעמית לטבלה."""
-    if db_pool is not None:
-        async with db_pool.acquire() as conn:
-            if await conn.fetchval("SELECT to_regclass('app_data')") is None:
-                return {}
-            row = await conn.fetchrow("SELECT value FROM app_data WHERE key = 'users'")
-        return json.loads(row["value"]) if row else {}
-    if os.path.exists(USERS_FILE):
-        with open(USERS_FILE, encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+        # שומרים את כל ה-JSON כעמודת טקסט אחת, בדיוק כמו קובץ אחד - פשוט במקום אחר
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS app_data (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
 
 
 async def load_users():
     global users
     if db_pool is not None:
         async with db_pool.acquire() as conn:
-            rows = await conn.fetch(SELECT_SQL)
-    else:
-        with closing(open_sqlite()) as db:
-            db.row_factory = sqlite3.Row
-            rows = db.execute(SELECT_SQL).fetchall()
-    users = {}
-    for row in rows:
-        u = {name: row[name] for name in FIELDS}
-        u["approved"] = bool(u["approved"])   # SQLite שומר 0/1
-        u["is_admin"] = bool(u["is_admin"])
-        users[row["user_key"]] = u
-    if not users:                             # טבלה ריקה: מעבירים משתמשים ישנים
-        users = await load_old_users()
-        if users:
-            await save_users()
+            row = await conn.fetchrow("SELECT value FROM app_data WHERE key = 'users'")
+        users = json.loads(row["value"]) if row else {}
+        return
+    if os.path.exists(USERS_FILE):
+        with open(USERS_FILE, encoding="utf-8") as f:
+            users = json.load(f)
 
 
 async def save_users():
-    async with save_lock:
-        rows = [(key, *(u[name] for name in FIELDS)) for key, u in users.items()]
-        keys = {row[0] for row in rows}
-        if db_pool is not None:
-            async with db_pool.acquire() as conn:
-                async with conn.transaction():
-                    old = await conn.fetch("SELECT user_key FROM users")
-                    gone = [(r["user_key"],) for r in old if r["user_key"] not in keys]
-                    await conn.executemany(DELETE_SQL, gone)
-                    await conn.executemany(UPSERT_SQL, rows)
-            return
-        with closing(open_sqlite()) as db, db:   # db: שומר (commit) בסוף
-            old = db.execute("SELECT user_key FROM users").fetchall()
-            gone = [(k,) for (k,) in old if k not in keys]
-            db.executemany(DELETE_SQL.replace("$", "?"), gone)
-            db.executemany(UPSERT_SQL.replace("$", "?"), rows)
+    if db_pool is not None:
+        async with db_pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO app_data (key, value) VALUES ('users', $1) "
+                "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                json.dumps(users, ensure_ascii=False),
+            )
+        return
+    # מצב מקומי: כתיבה אטומית - קודם לקובץ זמני ואז החלפה, כדי שקריסה באמצע
+    # לא תקלקל את הקובץ.
+    tmp = USERS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(users, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, USERS_FILE)
+    try:
+        os.chmod(USERS_FILE, 0o600)   # רק הבעלים יכול לקרוא (לא רלוונטי בווינדוס)
+    except OSError:
+        pass
 
 
 def hash_password(password, salt_hex):
@@ -584,6 +534,36 @@ async def ws_handler(request):
                     target["approved"] = True
                     await save_users()
                     await push_admin_list()
+                elif kind == "admin_edit":
+                    # עריכת שם משתמש ו/או קביעת סיסמה חדשה (שדה ריק = בלי שינוי)
+                    if target["is_admin"]:
+                        await error("אי אפשר לערוך חשבון מנהל.")
+                        continue
+                    new_name = str(msg.get("new_username") or "").strip() or target["username"]
+                    new_pass = str(msg.get("new_password") or "")
+                    if not USERNAME_RE.match(new_name):
+                        await error("שם משתמש חייב להיות 3-20 תווים: אותיות, ספרות, _ . -")
+                        continue
+                    if new_pass and not (MIN_PASSWORD <= len(new_pass) <= MAX_PASSWORD):
+                        await error(f"הסיסמה חייבת להיות באורך {MIN_PASSWORD}-{MAX_PASSWORD} תווים.")
+                        continue
+                    old_key = user_key(target["username"])
+                    salt = secrets.token_hex(16)
+                    new_hash = await run_hash(new_pass, salt) if new_pass else None
+                    new_key = user_key(new_name)
+                    # בודקים שוב אחרי ההמתנה: אולי משהו השתנה בינתיים
+                    if users.get(old_key) is not target or (new_key != old_key and new_key in users):
+                        await error("השם תפוס או שהמשתמש השתנה. נסו שוב.")
+                        continue
+                    if new_hash:
+                        target["salt"], target["hash"] = salt, new_hash
+                    target["username"] = new_name
+                    users[new_key] = users.pop(old_key)
+                    await save_users()
+                    kicked = online_users.get(old_key)
+                    if kicked is not None and not kicked.closed:
+                        await kicked.close()   # צריך להתחבר מחדש עם הפרטים החדשים
+                    await push_admin_list()
                 elif kind == "admin_delete":
                     if target["is_admin"]:
                         await error("אי אפשר למחוק חשבון מנהל.")
@@ -794,7 +774,7 @@ async def async_main(args):
 
     ip = lan_ip()
     pending = sum(1 for u in users.values() if not u["approved"])
-    storage = "Postgres (ענן)" if db_pool is not None else f"SQLite מקומי ({DB_FILE})"
+    storage = "Postgres (ענן)" if db_pool is not None else f"קובץ מקומי ({USERS_FILE})"
     print("=" * 56)
     print(" שרת בול פגיעה רץ!")
     print(f" במחשב הזה:        http://localhost:{args.port}")
