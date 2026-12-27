@@ -7,6 +7,17 @@
     <!-- ספריית קונפטי חיצונית עבור אנימציית הניצחון (דורשת אינטרנט, והמשחק עובד גם בלעדיה) -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
+        /* ‫===== מילון CSS (לקרוא קודם) =====‬
+           מבנה: סלקטור { תכונה: ערך; }
+           סלקטורים: body = תג | .name = class | #name = id | a b = b בתוך a | a > b = ילד ישיר | , = וגם
+                     :hover = עכבר מעל | :focus = שדה פעיל | ::after = אלמנט מדומה אחרי
+           יחידות: px = פיקסל | em = ביחס לגופן | % = ביחס להורה | vh = אחוז מגובה המסך | s = שניות | deg = מעלות
+           צבעים: #rrggbb = אדום ירוק כחול | rgba(אדום, ירוק, כחול, שקיפות 0 עד 1)
+           margin = רווח בחוץ | padding = רווח בפנים | ארבעה ערכים: למעלה ימין למטה שמאל
+           border = מסגרת (עובי, סוג, צבע) | solid = רציף | border-radius = עיגול פינות
+           box-shadow = צל (ימינה, למטה, טשטוש, צבע) | cursor: pointer = סמן יד
+           display: block = שורה שלמה | flex = ילדים בשורה | grid = רשת | none = מוסתר
+           var(--x) = הערך של המשתנה x | כלל שנכתב אחרון מנצח | !important = גובר */
         /* ---------------------------------------------------------------
            מערכת עיצוב: "ליל משחקים" - רקע כחול-לילי עמוק, לוח לבן מואר,
            ושני צבעי הדגשה (כתום-קורל וטורקיז) שמתכתבים עם צבעי הפיקאות.
@@ -186,7 +197,7 @@
                 transition: transform 0.08s, box-shadow 0.15s; /* אנימציה חלקה לתזוזה ולצל */
             }
 
-        /* כפתור "התחל משחק" (הראשון מבין כפתורי #settings) מקבל את צבע ההדגשה הראשי */
+        /* ‫כפתור "התחל משחק" (הראשון מבין כפתורי #settings) מקבל את צבע ההדגשה הראשי‬ */
         #startBtn { /* כפתור התחל משחק */
             background: linear-gradient(135deg, var(--accent), var(--accent-dark)); /* מעבר צבעים כתום */
             box-shadow: 0 8px 18px rgba(255, 111, 60, 0.35); /* צל כתום */
@@ -265,7 +276,7 @@
                 word-break: break-all; /* שובר שם ארוך */
             }
 
-        /* חייב לבוא אחרי "#settings button" כדי לדרוס את הרוחב המלא שלו */
+        /* ‫חייב לבוא אחרי "#settings button" כדי לדרוס את הרוחב המלא שלו‬ */
         #adminList button { /* כפתורי המנהל */
             display: inline-block; /* זה לצד זה */
             width: auto; /* רוחב לפי התוכן */
@@ -401,7 +412,7 @@
         .cell { /* משבצת צבע */
             width: 30px; /* רוחב */
             height: 30px; /* גובה */
-            /* התיקון לאליפסה: בלי השורה הזו flexbox מכווץ את המשבצות לרוחב
+            /* ‫התיקון לאליפסה: בלי השורה הזו flexbox מכווץ את המשבצות לרוחב‬
                כשהשורה צפופה, והגובה נשאר 30, ולכן העיגול נהיה אליפסה */
             flex-shrink: 0; /* לא מתכווצת */
             /* ביטחון נוסף: המשבצת תמיד נשארת ביחס 1:1 */
@@ -576,6 +587,7 @@
             display: none; /* מסתיר לגמרי */
         }
         /* ===== ערכת צבעים כהה: דורסת את הפאנלים הלבנים שלמעלה ===== */
+        /* מגדירים מחדש את המשתנים, ולכן הצבעים האלה מנצחים */
         :root {
             color-scheme: dark; /* גם חצי המספרים והרשימה הנפתחת יהיו כהים */
             --panel: #1a2747; /* כחול-אפור עמוק במקום לבן */
@@ -585,26 +597,38 @@
             --line: #31416b; /* מסגרות וקווים */
         }
 
+        /* מסגרת דקה וצל לכל הפאנלים */
         #settings, #gameBoard, #leaderboard, #onlineStatus {
             border: 1px solid var(--line); /* מסגרת עדינה במקום פס צבעוני עבה */
             box-shadow: 0 18px 40px rgba(3, 8, 24, 0.45);
         }
 
+        /* רקע ומסגרת כהים לשדות */
         #settings select, #settings input[type="number"], #settings input[type="text"], #settings input[type="password"] {
             background-color: var(--field); /* background-color בלבד, כדי לשמור על החץ */
             border-color: var(--line);
         }
 
         /* שלושת המספרים זה לצד זה: תווית למעלה ושדה מתחתיה */
+        /* grid = רשת */
+        /* repeat(3, 1fr) = 3 טורים שווים */
+        /* column-gap = רווח בין טורים */
         #settings { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; }
+        /* > * = כל ילד ישיר */
+        /* 1 / -1 = מהקו הראשון עד האחרון (כל הרוחב) */
+        /* min-width: 0 = מותר להתכווץ */
         #settings > * { grid-column: 1 / -1; min-width: 0; } /* ברירת מחדל: רוחב מלא */
+        /* nth-child(-n+6) = ששת הילדים הראשונים (3 תוויות ו-3 שדות) */
         #settings > :nth-child(-n+6) { grid-column: auto; }
+        /* ‫grid-area: שורה / טור‬ */
+        /* כאן ממקמים כל תווית מעל השדה שלה */
         #settings > :nth-child(1) { grid-area: 1 / 1; }
         #settings > :nth-child(2) { grid-area: 2 / 1; }
         #settings > :nth-child(3) { grid-area: 1 / 2; }
         #settings > :nth-child(4) { grid-area: 2 / 2; }
         #settings > :nth-child(5) { grid-area: 1 / 3; }
         #settings > :nth-child(6) { grid-area: 2 / 3; }
+        /* ‫מספרים ממורכזים, גדולים ומודגשים (font-weight = עובי)‬ */
         #settings input[type="number"] { text-align: center; font-size: 1.4em; font-weight: 700; }
         .checkbox-label input { accent-color: var(--teal); width: 18px !important; height: 18px; flex-shrink: 0; }
 
@@ -612,7 +636,7 @@
         .admin-row { border-bottom-color: var(--line); }
 
         .row:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
-        /* משבצות ריקות (ה-JS צובע אותן אפור בהיר) נראות כמו "חורים" בלוח */
+        /* ‫משבצות ריקות (ה-JS צובע אותן אפור בהיר) נראות כמו "חורים" בלוח‬ */
         .cell[style*="lightgray"], .cell[style*="204, 204, 204"] {
             background-color: var(--field) !important;
             box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5);
@@ -630,6 +654,8 @@
         button:focus-visible, .checkbox-label input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     
         /* חץ פתיחה נקי לרשימת מצב המשחק */
+        /* ‫החץ של הרשימה: ציור SVG בתוך url()‬ */
+        /* ‫position = מיקום, size = גודל‬ */
         #settings select {
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23aab5d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");
             background-position: left 14px center;
@@ -648,16 +674,40 @@
         #tipBtn { background: var(--gold); color: #1b1f3b; border: none; border-radius: 999px; padding: 9px 22px; font: 700 1em 'Heebo', sans-serif; cursor: pointer; }
         #tipText { white-space: pre-line; color: #eef1fb; margin-top: 10px; line-height: 1.7; }
         #tipText:not(:empty) { background: #1a2747; border: 1px solid #31416b; border-radius: 16px; padding: 12px 16px; }
+
+        /* כפתור הטיפ יושב בשוליים שמימין לשורה הפעילה */
+        #gameBoard { padding-right: 58px; }
+        .row { position: relative; }
+        .row #tipBtn { position: absolute; right: -44px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; padding: 0; overflow: hidden; white-space: nowrap; font-size: 0; }
+        .row #tipBtn::before { content: "💡"; font-size: 18px; }
+
+        /* כשהתיבה "הצג טיפים" לא מסומנת, הכפתור והטקסט מוסתרים */
+        body:has(#showTips:not(:checked)) :is(#tipBtn, #tipText) { display: none; }
     </style>
 </head>
+<!-- body = כל מה שרואים בדף -->
+<!-- תג נפתח <שם> ונסגר </שם> -->
 <body>
+    <!-- h1 = כותרת ראשית -->
     <h1>בול פגיעה - Mastermind מתקדם</h1>
+    <!-- p = פסקה -->
+    <!-- ‫class = שם לקבוצה, בשביל ה-CSS‬ -->
+    <!-- byline = שורת היוצר -->
     <p class="byline">המשחק של איתן קרייצר</p>
 
     <!-- מסך ההגדרות: כאן בוחרים את חוקי המשחק לפני שהוא מתחיל -->
+    <!-- div = קופסה שמקבצת -->
+    <!-- id = שם ייחודי -->
+    <!-- settings = הגדרות -->
     <div id="settings">
         <!-- כמה צבעים שונים אפשר להשתמש בהם בקוד (2 עד 8) -->
+        <!-- label = תווית (הסבר לשדה) -->
         <label>מספר צבעים:</label>
+        <!-- input = שדה קלט -->
+        <!-- type="number" = מספר -->
+        <!-- value = ערך התחלתי -->
+        <!-- min/max = הגבולות -->
+        <!-- /> = נסגר בעצמו -->
         <input id="numColors" type="number" value="6" min="2" max="8" />
 
         <!-- כמה "משבצות" יש בקוד הסודי, כלומר כמה צבעים צריך לנחש ברצף -->
@@ -671,6 +721,8 @@
         <!-- רלוונטי רק כש"מחשב מנחש": האם המחשב יודע לבד אם ניחש נכון (מסומן),
              או שאתה בעצמך סופר לו בולים ופגיעות (לא מסומן) -->
         <label class="checkbox-label" id="autoFeedbackLabel">
+            <!-- type="checkbox" = תיבת סימון -->
+            <!-- checked = מסומנת מההתחלה -->
             <input id="autoComputerFeedback" type="checkbox" checked />
             פידבק אוטומטי למחשב
         </label>
@@ -681,8 +733,17 @@
             אפשר כפילויות צבעים בקוד
         </label>
 
+        <!-- האם להציג את כפתור הטיפים במשחק -->
+        <label class="checkbox-label">
+            <input id="showTips" type="checkbox" checked />
+            הצג טיפים
+        </label>
+
         <!-- מי מגדיר את הקוד ומי מנחש: שחקן, מחשב, או שני שחקנים דרך הרשת -->
         <label>מצב משחק:</label>
+        <!-- select = רשימה נפתחת -->
+        <!-- option = אפשרות -->
+        <!-- ‫value = מה שה-JS מקבל, והטקסט = מה שרואים‬ -->
         <select id="gameMode">
             <option value="playerVsComputer">שחקן נגד מחשב</option>
             <option value="playerVsPlayer">שני שחקנים (על אותו מחשב)</option>
@@ -692,11 +753,13 @@
         </select>
 
         <!-- לוחצים כאן אחרי שבחרו את כל ההגדרות למעלה, וזה בונה את הלוח ומתחיל -->
+        <!-- button = כפתור -->
+        <!-- ‫Btn = קיצור של button‬ -->
         <button id="startBtn">התחל משחק</button>
 
         <!-- אזור משחק הרשת: מוצג רק כשנבחר המצב "ברשת" -->
         <div id="onlinePanel">
-            <!-- הכתובת (IP ופורט) של server.py שרץ אצל אחד המחשבים ברשת.
+            <!-- ‫הכתובת (IP ופורט) של server.py שרץ אצל אחד המחשבים ברשת.‬
                  ה-js.js ממלא אותה לבד אם אפשר לנחש אותה מכתובת הדף עצמו -->
             <label for="serverAddr">כתובת השרת (נמלאת אוטומטית):</label>
             <input id="serverAddr" class="ltr-input" type="text" placeholder="192.168.1.20:8765" autocomplete="off" />
@@ -749,6 +812,7 @@
 
     <!-- מוצג רק תוך כדי משחק מקומי (לא ברשת), כדי לפנות מקום ולתת דרך לחזור
          להגדרות בלי לרענן את הדף -->
+    <!-- המסך הראשון במשחק: כפתור "הגדרות / משחק חדש". מוסתר עד שמתחילים -->
     <div id="newGameBar" style="display:none;">
         <button id="newGameBtn">⚙️ הגדרות / משחק חדש</button>
     </div>
@@ -757,19 +821,26 @@
     <div id="onlineStatus"></div>
 
     <!-- העיגולים שבוחרים מהם צבע לקוד או לניחוש -->
+    <!-- ריק כאן -->
+    <!-- ‫buildColorPicker ב-js.js ממלא אותו בעיגולים‬ -->
     <div id="colorPicker"></div>
 
     <!-- במצב "מחשב מנחש (הקוד על דף)": כאן אתה מקליד/בוחר את הקוד שכתבת על דף,
          כדי שהמחשב ידע מול מה להשוות את הניחושים שלו -->
+    <!-- ‫כאן ה-JS בונה את התאים לבחירת קוד סודי‬ -->
     <div id="playerCodeInput"></div>
 
     <!-- הלוח עצמו: שורת ניחוש לכל ניסיון, עם נקודות הפידבק לידה -->
+    <!-- לוח המשחק -->
+    <!-- ‫ריק כאן, buildFullBoard בונה בו את השורות‬ -->
     <div id="gameBoard"></div>
 
     <!-- הודעות המשחק: "ניצחת!", "תורך לנחש", שגיאות וכו' -->
+    <!-- message = הודעה -->
+    <!-- ‫showMsg כותבת כאן‬ -->
     <div id="message"></div>
 
-    <!-- ה-AI הקטן: כפתור טיפ -->
+    <!-- ‫ה-AI הקטן: כפתור טיפ‬ -->
     <div id="tips">
         <button id="tipBtn">💡 טיפ</button>
         <div id="tipText"></div>
@@ -791,7 +862,7 @@
         <button class="reset-scores-btn" onclick="resetLeaderboard()">איפוס טבלת שיאים</button>
     </div>
 
-    <!-- כל הלוגיקה של המשחק: בניית הלוח, חישוב פידבק, והתקשורת עם server.py -->
+    <!-- ‫כל הלוגיקה של המשחק: בניית הלוח, חישוב פידבק, והתקשורת עם server.py‬ -->
     <script src="js.js"></script>
 </body>
 </html>
