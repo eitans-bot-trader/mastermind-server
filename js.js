@@ -6,8 +6,10 @@
 //   * "בול" = אותו צבע באותו מקום. "פגיעה" = צבע נכון במקום שגוי.
 //   * במצב "מחשב מנחש" המחשב שומר רשימה של כל הקודים שעדיין אפשריים,
 //    ובכל סיבוב מסנן אותה לפי הפידבק שקיבל.
-//   * חדש: מצב "ברשת" (online). שני דפדפנים על שני מחשבים מתחברים לשרת
-//    Python דרך WebSocket. השרת שומר את הקוד הסודי ומחשב את הפידבק,
+// ‫* חדש: מצב "ברשת" (online)‬
+// שני דפדפנים על שני מחשבים מתחברים לשרת
+// ‫Python דרך WebSocket‬
+// השרת שומר את הקוד הסודי ומחשב את הפידבק,
 //    והדפדפנים רק מציירים את תמונת המצב שהשרת שולח (ראו סוף הקובץ).
 //   =====================================================================
 
@@ -16,11 +18,13 @@
    קבועים
    --------------------------------------------------------------------- */
 
-// כל הצבעים האפשריים. בכל משחק משתמשים רק ב-numColors הראשונים.
+// כל הצבעים האפשריים
+// ‫בכל משחק משתמשים רק ב-numColors הראשונים.‬
 const baseColors = ["red", "blue", "green", "yellow", "purple", "orange", "brown", "pink"];
 
 // כשנשארו למחשב עד כמות כזו של קודים אפשריים, הוא מריץ חישוב חכם
-// (minimax) כדי לבחור את הניחוש הטוב ביותר. החישוב הוא n*n פעולות,
+// ‫(minimax) כדי לבחור את הניחוש הטוב ביותר‬
+// ‫החישוב הוא n*n פעולות,‬
 // ולכן מעל הסף הוא היה איטי מדי, ואז לוקחים פשוט את הקוד הראשון.
 const MINIMAX_THRESHOLD = 400;
 
@@ -37,12 +41,13 @@ let selectedColorIndex = 0;        // הצבע שנבחר כרגע בפיקר
 let secretCode = [];               // הקוד הסודי (מערך אינדקסים)
 let currentRow = 0;                // השורה הפעילה בלוח (מתחיל ב-0)
 let gameActive = false;            // האם המשחק רץ כרגע
-let currentGuess = [];             // הניחוש שנבנה כרגע (undefined = משבצת ריקה)
+let currentGuess = [];             // ‫הניחוש שנבנה כרגע (undefined = משבצת ריקה)‬
 
 // מזהה משחק. עולה ב-1 בכל התחלת משחק.
-// למה צריך? במצב "מחשב מנחש" יש setTimeout שמופעל כעבור שנייה.
-// אם השחקן לוחץ "התחל משחק" בזמן ההמתנה, ה-timeout הישן היה ממשיך
-// לנחש בתוך המשחק החדש. עכשיו כל timeout בודק שהמזהה עדיין שלו.
+// ‫למה צריך? במצב "מחשב מנחש" יש setTimeout שמופעל כעבור שנייה.‬
+// ‫אם השחקן לוחץ "התחל משחק" בזמן ההמתנה, ה-timeout הישן היה ממשיך‬
+// לנחש בתוך המשחק החדש
+// ‫עכשיו כל timeout בודק שהמזהה עדיין שלו.‬
 let gameId = 0;
 
 
@@ -53,72 +58,116 @@ let gameId = 0;
 // מציג את טבלת השיאים ברגע שהדף נטען
 document.addEventListener("DOMContentLoaded", renderLeaderboard);
 
-// קורא את ההגדרות מהטופס ובודק אותן. מחזיר true אם הכול תקין.
+// קורא את ההגדרות מהטופס ובודק אותן
+// ‫מחזיר true אם הכול תקין.‬
 // (הוצאנו לפונקציה נפרדת כי גם "התחל משחק" וגם "צור חדר" צריכים אותה)
+// function = פונקציה (קטע קוד עם שם)
+// ‫read = לקרוא, validate = לבדוק תקינות, settings = הגדרות‬
 function readAndValidateSettings() {
+    // document = הדף
+    // ‫getElementById = מצא אלמנט לפי ה-id‬
+    // value = מה שכתוב בשדה (טקסט).
+    // parseInt = הופך טקסט למספר שלם
+    // = שם את התוצאה במשתנה
     numColors = parseInt(document.getElementById("numColors").value);
     codeLength = parseInt(document.getElementById("codeLength").value);
     maxGuesses = parseInt(document.getElementById("maxGuesses").value);
+    // ‫כאן בלי parseInt, כי מצב המשחק הוא טקסט ולא מספר‬
     gameMode = document.getElementById("gameMode").value;
 
-    // בודקים שהתיבות קיימות לפני הקריאה (הגנה למקרה שה-HTML ישתנה)
+    // ‫בודקים שהתיבות קיימות לפני הקריאה (הגנה למקרה שה-HTML ישתנה)‬
+    // const = משתנה שלא מחליפים
+    // ‫dup = קיצור של duplicates (כפילויות)‬
     const dupCheckbox = document.getElementById("allowDuplicates");
+    // תנאי ? א : ב  פירושו: אם התנאי נכון קח את א, אחרת את ב.
+    // ‫checked = האם התיבה מסומנת (true כן / false לא)‬
     allowDuplicates = dupCheckbox ? dupCheckbox.checked : true;
 
     const autoFeedbackCheckbox = document.getElementById("autoComputerFeedback");
     autoComputerFeedback = autoFeedbackCheckbox ? autoFeedbackCheckbox.checked : true;
 
-    // ולידציה. הצורה !(x >= a && x <= b) תופסת גם NaN
-    // (אם השדה ריק, parseInt מחזיר NaN, ושתי ההשוואות נותנות false).
+    // ולידציה
+    // ‫הצורה !(x >= a && x <= b) תופסת גם NaN‬
+    // ‫(אם השדה ריק, parseInt מחזיר NaN, ושתי ההשוואות נותנות false).‬
+    // if = אם
+    // ! = לא
+    // >= גדול או שווה
+    // <= קטן או שווה
+    // && = וגם.
+    // alert = חלון הודעה
+    // return false = יוצאים ומדווחים "לא תקין"
     if (!(numColors >= 2 && numColors <= 8)) { alert("מספר הצבעים חייב להיות בין 2 ל-8"); return false; }
     if (!(codeLength >= 2 && codeLength <= 8)) { alert("אורך הקוד חייב להיות בין 2 ל-8"); return false; }
     if (!(maxGuesses >= 1 && maxGuesses <= 20)) { alert("מספר הניחושים חייב להיות בין 1 ל-20"); return false; }
 
     // בלי כפילויות אי אפשר לבנות קוד ארוך ממספר הצבעים (אחרת הלולאה
-    // ב-generateSecretCode הייתה רצה לנצח).
+    // ‫ב-generateSecretCode הייתה רצה לנצח).‬
     if (!allowDuplicates && codeLength > numColors) {
         alert("ללא כפילויות, אורך הקוד לא יכול להיות גדול ממספר הצבעים");
         return false;
     }
+    // כל הבדיקות עברו: ההגדרות תקינות
     return true;
 }
 
+// addEventListener = "תקשיב לאירוע"
+// click = לחיצה
+// () => { } = פונקציית חץ: מה לעשות כשלוחצים
 document.getElementById("startBtn").addEventListener("click", () => {
+    // ‫אם הבדיקה החזירה false, יוצאים (return) ולא מתחילים‬
     if (!readAndValidateSettings()) return;
 
     // מצב רשת מתחיל מהכפתורים "צור חדר" / "הצטרף", לא מכאן
+    // === שווה בדיוק
     if (gameMode === "online") return;
 
     // אין כאן מגבלה על גודל ההגדרות. בהגדרות גדולות מאוד (למשל 8 צבעים
     // ואורך 8) יש הרבה מאוד קודים אפשריים, וזה פשוט ייקח למחשב יותר זמן
-    // לנחש. ראו ההסבר ליד computerPossibleCodes ו-generateConsistentCodes
+    // לנחש
+    // ‫ראו ההסבר ליד computerPossibleCodes ו-generateConsistentCodes‬
     // למטה על איך זה נשאר אפשרי בלי להציף את הזיכרון.
+    // קריאה לפונקציה שמתחילה את המשחק
     startGame();
 });
 
+// ‫start = להתחיל, game = משחק‬
 function startGame() {
     leaveOnline();                  // אם היינו בחדר רשת, יוצאים ממנו
     guessHistory = [];
     document.getElementById("tipText").textContent = "";
-    gameId++;                       // משחק חדש = מזהה חדש (מבטל timeouts ישנים)
+    gameId++;                       // ‫משחק חדש = מזהה חדש (מבטל timeouts ישנים)‬
+    // ‫game active = המשחק פעיל (true = כן)‬
     gameActive = true;
+    // current row = השורה הנוכחית
+    // סופרים מ-0
     currentRow = 0;
+    // baseColors = כל הצבעים
+    // ‫slice(0, n) = עותק של n הראשונים‬
     activeColors = baseColors.slice(0, numColors);
+    // ‫selected = נבחר, index = מספר המקום ברשימה‬
     selectedColorIndex = 0;
+    // הקוד הסודי. [] = מערך (רשימה) ריק
     secretCode = [];
+    // ‫new Array(n) = מערך באורך n‬
+    // fill(undefined) = ממלא ב"עוד לא נבחר"
     currentGuess = new Array(codeLength).fill(undefined);
 
+    // board = הלוח
     const board = document.getElementById("gameBoard");
+    // ‫classList.remove = מוריד class (כאן את אנימציית הניצחון)‬
     board.classList.remove("win-animation");
     board.innerHTML = "";           // מנקים לוח ממשחק קודם
 
+    // המקום שבו בוחרים קוד סודי
     const codeInput = document.getElementById("playerCodeInput");
     codeInput.innerHTML = "";
+    // style.display = "none" = מסתיר
     codeInput.style.display = "none";
 
     clearMessage();
     buildColorPicker();
 
+    // ‫מחליטים מה לבנות לפי מצב המשחק (else if = אחרת, אם)‬
     if (gameMode === "playerVsComputer") {
         // המחשב בוחר קוד והשחקן מנחש
         secretCode = generateSecretCode(allowDuplicates);
@@ -150,7 +199,7 @@ function startGame() {
 }
 
 // מחזיר את מסך ההגדרות, ומנקה את מה שנשאר ממשחק מקומי קודם - בדיוק כמו
-// leaveRoom, רק עבור משחק מקומי (לא ברשת).
+// ‫leaveRoom, רק עבור משחק מקומי (לא ברשת).‬
 function backToSettings() {
     gameActive = false;
     byId("settings").style.display = "";
@@ -165,12 +214,12 @@ function backToSettings() {
 }
 byId("newGameBtn").addEventListener("click", backToSettings);
 
-// גולל בעדינות לאזור בורר הצבעים - הוא תמיד נבנה (buildColorPicker, למעלה)
+// ‫גולל בעדינות לאזור בורר הצבעים - הוא תמיד נבנה (buildColorPicker, למעלה)‬
 // בלי קשר למצב המשחק, ונמצא בדיוק במקום שבו מתחילה האינטרקציה בפועל.
 function scrollToGameArea() {
     // אם כפתור "הגדרות / משחק חדש" מוצג (משחק מקומי), גוללים אליו דווקא -
     // כך הוא נשאר גלוי למעלה, ובורר הצבעים נראה מיד מתחתיו. ברשת, אין
-    // כפתור כזה (newGameBar מוסתר), אז גוללים ישר לבורר הצבעים כרגיל.
+    // ‫כפתור כזה (newGameBar מוסתר), אז גוללים ישר לבורר הצבעים כרגיל.‬
     const bar = document.getElementById("newGameBar");
     const target = (bar && getComputedStyle(bar).display !== "none")
         ? bar
@@ -179,7 +228,7 @@ function scrollToGameArea() {
 }
 
 // מסך פתיחה למצב "הקוד על דף": השחקן כותב קוד על דף, ולוחץ כשהוא מוכן.
-// secretCode נשאר ריק, כי במצב הזה המערכת לא יודעת מהו הקוד.
+// ‫secretCode נשאר ריק, כי במצב הזה המערכת לא יודעת מהו הקוד.‬
 function buildPaperStart() {
     const container = document.getElementById("playerCodeInput");
     container.innerHTML = "";
@@ -204,18 +253,31 @@ function buildPaperStart() {
    פיקר הצבעים
    --------------------------------------------------------------------- */
 
+// ‫build = לבנות, color picker = בורר צבעים‬
 function buildColorPicker() {
     const picker = document.getElementById("colorPicker");
+    // innerHTML = התוכן שבתוך האלמנט
+    // "" = ריק, כדי לא לבנות כפול
     picker.innerHTML = "";
+    // forEach = עבור כל צבע
+    // ‫color = הצבע, idx = המספר שלו‬
     activeColors.forEach((color, idx) => {
+        // ‫createElement = יוצר אלמנט div חדש (עדיין לא על המסך)‬
         const div = document.createElement("div");
+        // ‫className = ה-class‬
+        // + מחבר טקסטים
+        // ‫לצבע שנבחר מוסיפים גם selected‬
         div.className = "colorOption" + (idx === selectedColorIndex ? " selected" : "");
+        // צבע הרקע של העיגול
         div.style.backgroundColor = color;
+        // title = הטקסט שמופיע כשהעכבר מעל
         div.title = color;
+        // בלחיצה: זוכרים את הצבע ובונים מחדש כדי שההדגשה תעבור אליו
         div.addEventListener("click", () => {
             selectedColorIndex = idx;
             buildColorPicker();     // בונים מחדש כדי לעדכן את ההדגשה
         });
+        // appendChild = מוסיף את העיגול לתוך הבורר, ועכשיו רואים אותו
         picker.appendChild(div);
     });
 }
@@ -225,18 +287,27 @@ function buildColorPicker() {
    יצירת קוד סודי
    --------------------------------------------------------------------- */
 
+// ‫generate = ליצור, secret code = קוד סודי‬
+// זה הקוד שהמחשב בוחר
 function generateSecretCode(allowDup) {
     const code = [];
+    // while = כל עוד
+    // length = האורך
+    // ממשיכים עד שהקוד מלא
     while (code.length < codeLength) {
+        // Math.random() = מספר בין 0 ל-1
+        // ‫כפול numColors ו-floor (עיגול למטה) = מספר של צבע‬
         const rand = Math.floor(Math.random() * numColors);
         // עם כפילויות: מקבלים כל מספר.
-        // בלי כפילויות: אם המספר כבר בקוד, מגרילים שוב (rejection sampling).
+        // ‫בלי כפילויות: אם המספר כבר בקוד, מגרילים שוב (rejection sampling).‬
+        // includes = האם כבר נמצא במערך
         if (allowDup || !code.includes(rand)) {
+            // push = מוסיף לסוף המערך
             code.push(rand);
         }
     }
     // שורת דיבוג בקונסול. מומלץ למחוק אותה כדי שאי אפשר יהיה לרמות.
-    // console.log("קוד סודי:", code.map(i => activeColors[i]));
+    // ‫console.log("קוד סודי:", code.map(i => activeColors[i]));‬
     return code;
 }
 
@@ -246,20 +317,28 @@ function generateSecretCode(allowDup) {
    --------------------------------------------------------------------- */
 
 // בונה את כל שורות הלוח מראש. כולן "נעולות" חוץ מהשורה הפעילה.
-// בונה את כל הלוח מראש, בבת אחת - כל שורות הניחוש האפשריות (עד maxGuesses),
-// כולן "נעולות" מלכתחילה (locked). רק activateRow, בהמשך, הופכת שורה אחת
+// ‫בונה את כל הלוח מראש, בבת אחת - כל שורות הניחוש האפשריות (עד maxGuesses),‬
+// ‫כולן "נעולות" מלכתחילה (locked)‬
+// ‫רק activateRow, בהמשך, הופכת שורה אחת‬
 // (התורנית) ללחיצה בפועל. כך אין צורך להוסיף שורות תוך כדי המשחק.
+// build full board = לבנות לוח שלם
 function buildFullBoard() {
     const board = document.getElementById("gameBoard");
     board.innerHTML = "";                       // מנקים לוח קודם (אם יש, ממשחק קודם)
+    // for = לולאה
+    // let r = 0 מתחילים מ-0
+    // ‫r < maxGuesses כל עוד‬
+    // ‫r++ מוסיפים 1‬
     for (let r = 0; r < maxGuesses; r++) {       // שורה אחת לכל ניסיון מותר
         const row = document.createElement("div");
         row.className = "row";
+        // ‫dataset = מידע שמצמידים לאלמנט (data-row)‬
         row.dataset.row = r;                     // "תגית" המספר, כדי שאפשר יהיה למצוא את השורה אחר כך
 
         for (let c = 0; c < codeLength; c++) {   // תא (עיגול) אחד לכל מקום בקוד
             const cell = document.createElement("div");
             cell.className = "cell locked";       // locked = עדיין לא ניתן ללחיצה
+            // ‫col = column, עמודה‬
             cell.dataset.col = c;                 // "תגית" המיקום בתוך השורה
             cell.style.backgroundColor = "lightgray";   // אפור = "ריק, עוד לא נבחר צבע"
             row.appendChild(cell);
@@ -267,11 +346,13 @@ function buildFullBoard() {
 
         // אזור לנקודות הפידבק (שחור/אפור)
         const feedbackDiv = document.createElement("div");
+        // feedback = המשוב: נקודות הבולים והפגיעות
         feedbackDiv.className = "feedback";
         row.appendChild(feedbackDiv);
 
         // אזור לכפתורים (בדוק / נקה)
         const actionsDiv = document.createElement("div");
+        // actions = פעולות (הכפתורים בדוק ונקה)
         actionsDiv.className = "rowActions";
         row.appendChild(actionsDiv);
 
@@ -280,13 +361,18 @@ function buildFullBoard() {
 }
 
 // הופך שורה לפעילה: משבצות לחיצות וכפתורי "בדוק" ו"נקה"
+// ‫activate = להפעיל, row = שורה‬
+// rowIdx = מספר השורה
 function activateRow(rowIdx) {
     const board = document.getElementById("gameBoard");
-    const rowEl = board.querySelector(`.row[data-row="${rowIdx}"]`);   // מוצאים את השורה לפי data-row
+    const rowEl = board.querySelector(`.row[data-row="${rowIdx}"]`);   // ‫מוצאים את השורה לפי data-row‬
     if (!rowEl) return;                                                // אם היא לא קיימת (לא אמור לקרות), יוצאים
 
+    // querySelectorAll = כל האלמנטים שמתאימים
+    // ‫".cell" = לפי class‬
     const cells = rowEl.querySelectorAll(".cell");   // כל עיגולי התאים בשורה הזו
     cells.forEach((cell, colIdx) => {
+        // remove("locked") = מוריד את הנעילה
         cell.classList.remove("locked");               // מסירים את ה"נעילה" - עכשיו אפשר ללחוץ
         cell.addEventListener("click", () => cellClicked(rowIdx, colIdx));   // מה קורה בלחיצה על התא
     });
@@ -295,11 +381,14 @@ function activateRow(rowIdx) {
     actionsDiv.innerHTML = "";   // מנקים, ליתר ביטחון, לפני שמוסיפים את הכפתורים
 
     const checkBtn = document.createElement("button");
+    // textContent = הטקסט שכתוב על הכפתור
+    // check = לבדוק
     checkBtn.textContent = "בדוק";
-    checkBtn.className = "checkBtn";                                // מחלקת ה-CSS שצובעת אותו ירוק-טורקיז
+    checkBtn.className = "checkBtn";                                // ‫מחלקת ה-CSS שצובעת אותו ירוק-טורקיז‬
     checkBtn.addEventListener("click", () => onCheckGuess());       // לחיצה -> שולח את הניחוש לבדיקה
 
     const clearBtn = document.createElement("button");
+    // clear = לנקות
     clearBtn.textContent = "נקה";
     clearBtn.className = "clearBtn";
     clearBtn.addEventListener("click", () => clearCurrentRow(rowIdx));   // לחיצה -> מרוקן את השורה הנוכחית
@@ -320,13 +409,20 @@ function lockRow(rowIdx) {
     if (actionsDiv) actionsDiv.innerHTML = "";   // מסירים את הכפתורים - אין יותר מה לעשות בשורה הזו
 }
 
-// לחיצה על משבצת: צובעים אותה בצבע שנבחר ושומרים ב-currentGuess
+// ‫לחיצה על משבצת: צובעים אותה בצבע שנבחר ושומרים ב-currentGuess‬
+// ‫cell = משבצת, clicked = נלחצה‬
+// ‫row = שורה, col = עמודה‬
 function cellClicked(row, col) {
     // מתעלמים אם המשחק נגמר, או אם זו לא השורה הפעילה
+    // || = או. !== לא שווה
     if (!gameActive || row !== currentRow) return;
 
+    // [col] = המקום במערך
+    // שומרים שם את מספר הצבע
     currentGuess[col] = selectedColorIndex;    // שומרים את הבחירה במערך הניחוש הנוכחי
     const board = document.getElementById("gameBoard");
+    // ‫querySelector = מוצא אלמנט לפי סלקטור של CSS‬
+    // ‫${row} = הערך של row בתוך הטקסט‬
     const rowDiv = board.querySelector(`.row[data-row="${row}"]`);
     const cell = rowDiv.querySelector(`.cell[data-col="${col}"]`);   // התא הספציפי שנלחץ
     cell.style.backgroundColor = activeColors[selectedColorIndex];     // צובעים אותו בפועל, על המסך
@@ -336,7 +432,7 @@ function cellClicked(row, col) {
 
 function clearCurrentRow(row) {
     if (!gameActive || row !== currentRow) return;
-    currentGuess = new Array(codeLength).fill(undefined);   // מערך חדש, כל התאים "ריקים" (undefined)
+    currentGuess = new Array(codeLength).fill(undefined);   // ‫מערך חדש, כל התאים "ריקים" (undefined)‬
     paintGuessRow(row, currentGuess);                         // מצייר מחדש את השורה - כולה אפורה עכשיו
 
     sendOnlinePreview();
@@ -364,7 +460,7 @@ function onCheckGuess() {
     const fb = feedback(currentGuess, secretCode);
     paintFeedbackRow(currentRow, fb);
     lockRow(currentRow);
-    guessHistory.push({ guess: currentGuess.slice(), black: fb.black, white: fb.white });   // בשביל ה-AI
+    guessHistory.push({ guess: currentGuess.slice(), black: fb.black, white: fb.white });   // ‫בשביל ה-AI‬
     document.getElementById("tipText").textContent = "";
 
     // ניצחון: כל המקומות הם בולים
@@ -496,17 +592,22 @@ function paintGuessRow(row, guess) {
     if (!rowDiv) return;
     const cells = rowDiv.querySelectorAll(".cell");
     for (let i = 0; i < codeLength; i++) {       // תא אחד לכל מקום בקוד
-        // != null תופס גם undefined (משבצת ריקה מקומית) וגם null (משבצת ריקה שהגיעה מהשרת)
+        // ‫!= null תופס גם undefined (משבצת ריקה מקומית) וגם null (משבצת ריקה שהגיעה מהשרת)‬
         cells[i].style.backgroundColor =
             guess[i] != null ? activeColors[guess[i]] : "lightgray";   // יש צבע? צובעים; אחרת אפור ("ריק")
     }
 }
 
+// show msg = להציג הודעה
+// ‫msg = הטקסט, type = סוג (ניצחון / הפסד)‬
 function showMsg(msg, type) {
     const el = document.getElementById("message");
+    // ‫el = קיצור של element, אלמנט‬
     el.textContent = msg;
-    // הצבעים האלה (לא CSS) כי זהו style inline, שתמיד גובר על חוקי #message
-    // ב-CSS - עודכנו כדי להישאר קריאים על הרקע הכהה החדש של הדף.
+    // ‫הצבעים האלה (לא CSS) כי זהו style inline, שתמיד גובר על חוקי #message‬
+    // ‫ב-CSS - עודכנו כדי להישאר קריאים על הרקע הכהה החדש של הדף.‬
+    // style.color = צבע הטקסט
+    // ‫else if = אחרת אם, else = בכל מקרה אחר‬
     if (type === "win") el.style.color = "#06c293";
     else if (type === "lose") el.style.color = "#ff4d6d";
     else el.style.color = "#ffffff";
@@ -520,10 +621,13 @@ function clearMessage() { document.getElementById("message").textContent = ""; }
 
 // בונה שורת עיגולים "זמנית" שבה השחקן בוחר קוד סודי (לא חלק מהלוח הרגיל) -
 // למצב "שני שחקנים" (שחקן 2 יודע את הקוד) ול"מחשב מנחש" (המחשב לא רואה אותו).
+// player code input = הזנת קוד על ידי שחקן
+// forComputer = האם המחשב ינחש
 function buildPlayerCodeInput(forComputer) {
     const container = document.getElementById("playerCodeInput");
     container.innerHTML = "";              // מנקים שאריות מבנייה קודמת
-    container.style.display = "flex";      // האזור הזה מתחיל כ-display:none ב-CSS, כאן מגלים אותו
+    // display = "flex" = מציג את התאים בשורה
+    container.style.display = "flex";      // ‫האזור הזה מתחיל כ-display:none ב-CSS, כאן מגלים אותו‬
     currentGuess = new Array(codeLength).fill(undefined);   // הקוד שבבנייה - מתחיל ריק לגמרי
 
     for (let i = 0; i < codeLength; i++) {    // תא אחד לכל מקום בקוד
@@ -532,6 +636,7 @@ function buildPlayerCodeInput(forComputer) {
         cell.dataset.idx = i;                  // "תגית" המיקום, כדי לדעת איזה תא נלחץ
         cell.style.backgroundColor = "#ccc";    // אפור בהתחלה - "עוד לא נבחר צבע"
         cell.addEventListener("click", () => {
+            // אם המשחק לא פעיל, לא עושים כלום
             if (!gameActive) return;
             currentGuess[i] = selectedColorIndex;              // שומרים את הבחירה
             cell.style.backgroundColor = activeColors[selectedColorIndex];   // וצובעים את התא בפועל
@@ -540,22 +645,27 @@ function buildPlayerCodeInput(forComputer) {
     }
 
     const btn = document.createElement("button");
+    // הטקסט בכפתור לפי המצב: תנאי ? א : ב
     btn.textContent = forComputer ? "התחל ניחוש מחשב" : "הגדר קוד סודי";
     btn.style.marginRight = "15px";
     btn.addEventListener("click", () => {
+        // includes(undefined) = יש תא שעוד לא נבחר
         if (currentGuess.includes(undefined)) { alert("מלא את כל התאים לפני אישור."); return; }   // תא ריק שנשאר
 
         // בלי כפילויות: מוודאים שהקוד שהשחקן בחר באמת בלי כפילויות.
         // (במקור לא נבדק, וזה גרם לחוסר עקביות עם הכלל שהוגדר.)
+        // Set = אוסף בלי כפילויות
+        // אם הגודל שלו קטן מהאורך, יש צבע שחוזר
         if (!allowDuplicates && new Set(currentGuess).size !== currentGuess.length) {
             alert("בחרת הגדרה ללא כפילויות, אבל בקוד יש צבע שחוזר.");
             return;
         }
 
+        // slice() = עותק של המערך
         secretCode = currentGuess.slice();   // "מצלמים" עותק - הקוד הסודי הסופי, נעול מעכשיו
         currentRow = 0;                       // מתחילים לנחש משורה 0
 
-        // תיקון באג חשוב: currentGuess עדיין החזיק את הקוד הסודי!
+        // ‫תיקון באג חשוב: currentGuess עדיין החזיק את הקוד הסודי!‬
         // בלי האיפוס, שחקן 2 היה מתחיל עם הקוד הנכון מולא מראש, ולחיצה
         // על "בדוק" הייתה נותנת ניצחון מיידי.
         currentGuess = new Array(codeLength).fill(undefined);
@@ -577,19 +687,19 @@ function buildPlayerCodeInput(forComputer) {
    טבלת שיאים (localStorage)
    --------------------------------------------------------------------- */
 
-// קורא את טבלת השיאים מ-localStorage (האחסון הקבוע של הדפדפן, לא קשור לשרת)
+// ‫קורא את טבלת השיאים מ-localStorage (האחסון הקבוע של הדפדפן, לא קשור לשרת)‬
 function getScores() {
-    // try/catch: אם הנתונים ב-localStorage פגומים, JSON.parse זורק שגיאה
+    // ‫try/catch: אם הנתונים ב-localStorage פגומים, JSON.parse זורק שגיאה‬
     // והדף כולו היה נתקע. כך פשוט מתחילים מטבלה ריקה.
     try {
-        const scores = localStorage.getItem("mastermindScores");   // מחרוזת טקסט, או null אם אין עדיין
+        const scores = localStorage.getItem("mastermindScores");   // ‫מחרוזת טקסט, או null אם אין עדיין‬
         return scores ? JSON.parse(scores) : [];                    // הופכים בחזרה למערך, או מתחילים ריק
     } catch (e) {
         return [];
     }
 }
 
-// שומר ניצחון חדש בטבלת השיאים (ב-localStorage, לא בשרת - שייך רק לדפדפן הזה)
+// ‫שומר ניצחון חדש בטבלת השיאים (ב-localStorage, לא בשרת - שייך רק לדפדפן הזה)‬
 function saveScore(name, attempts) {
     const scores = getScores();   // כל השיאים הקיימים, כמערך
 
@@ -625,12 +735,13 @@ function renderLeaderboard() {
         const medals = ["🥇", "🥈", "🥉"];
         rankTd.textContent = medals[index] ? `${medals[index]} ${index + 1}` : index + 1;
 
-        // תיקון אבטחה (XSS): במקור השם הוכנס ישירות ל-innerHTML, כך שמי שהקליד
-        // <script> או <img onerror=...> כשם היה מריץ קוד. textContent מציג
-        // כל תו כטקסט רגיל ולא מפרש אותו כ-HTML.
+        // ‫תיקון אבטחה (XSS): במקור השם הוכנס ישירות ל-innerHTML, כך שמי שהקליד‬
+        // ‫<script> או <img onerror=...> כשם היה מריץ קוד‬
+        // ‫textContent מציג‬
+        // ‫כל תו כטקסט רגיל ולא מפרש אותו כ-HTML.‬
         const nameTd = document.createElement("td");
         nameTd.textContent = score.name;
-        if (score.config) {                     // שיאים ישנים, משלב לפני התיקון, אולי בלי config
+        if (score.config) {                     // ‫שיאים ישנים, משלב לפני התיקון, אולי בלי config‬
             const small = document.createElement("div");
             small.textContent = score.config;
             small.style.fontSize = "0.75em";
@@ -648,7 +759,7 @@ function renderLeaderboard() {
     });
 }
 
-// נקראת מתוך onclick בקובץ ה-HTML, ולכן חייבת להיות פונקציה גלובלית
+// ‫נקראת מתוך onclick בקובץ ה-HTML, ולכן חייבת להיות פונקציה גלובלית‬
 function resetLeaderboard() {
     if (confirm("האם אתה בטוח שברצונך למחוק את טבלת השיאים?")) {   // חוסם עד שהמשתמש עונה
         localStorage.removeItem("mastermindScores");                  // מוחק את כל השיאים השמורים
@@ -673,7 +784,8 @@ function resetLeaderboard() {
    והרשימה מתכווצת בכל סיבוב, עד שנשאר קוד אחד.
    ===================================================================== */
 
-// כל הקודים שעדיין יכולים להיות הסוד. null = עוד לא נבנתה בכלל (לפני
+// כל הקודים שעדיין יכולים להיות הסוד
+// null = עוד לא נבנתה בכלל (לפני
 // שהתקבל פידבק על הניחוש הראשון - ראו ההסבר למטה למה).
 let computerPossibleCodes = null;
 let computerCurrentGuess = [];    // הניחוש האחרון של המחשב
@@ -682,26 +794,27 @@ function startComputerGuessing() {
     // שימו לב: לא מייצרים כאן את כל הקודים האפשריים מראש. בהגדרות גדולות
     // (הרבה צבעים ואורך קוד גדול) זו יכולה להיות רשימה של מיליוני קודים,
     // וזה היה תופס המון זיכרון ולוקח זמן עוד לפני שהמשחק בכלל התחיל.
-    // במקום זה מתחילים בניחוש פתיחה חכם (openingGuess) שלא צריך רשימה
+    // ‫במקום זה מתחילים בניחוש פתיחה חכם (openingGuess) שלא צריך רשימה‬
     // כזו בכלל, ובונים את הרשימה רק אחרי שמתקבל עליו פידבק אמיתי - ראו
     // generateConsistentCodes.
     computerPossibleCodes = null;   // מאפסים: עדיין אין רשימת מועמדים
     computerCurrentGuess = null;    // אין עדיין ניחוש קודם
     currentRow = 0;                 // מתחילים משורה 0 בלוח
-    gameActive = true;              // מסמנים שהמשחק רץ (נבדק ב-nextComputerGuess)
+    gameActive = true;              // ‫מסמנים שהמשחק רץ (נבדק ב-nextComputerGuess)‬
     nextComputerGuess();            // מבקשים את הניחוש הראשון
 }
 
-// מייצר ישירות רק את הקודים שמתאימים לפידבק שהתקבל על guess, בלי לייצר
+// ‫מייצר ישירות רק את הקודים שמתאימים לפידבק שהתקבל על guess, בלי לייצר‬
 // קודם את כל הקודים האפשריים ולסנן אותם אחר כך (זה היה דורש להחזיק
-// בזיכרון בו-זמנית גם את כל הקודים וגם את התוצאה המסוננת). ה-backtracking
+// בזיכרון בו-זמנית גם את כל הקודים וגם את התוצאה המסוננת)
+// ‫ה-backtracking‬
 // בונה קוד תא אחרי תא, ובודק אותו רק כשהוא שלם - ואם הוא לא מתאים
 // לפידבק, הוא פשוט לא נשמר. כך בכל רגע נתון מוחזקת בזיכרון רק הרשימה
 // הסופית, שבדרך כלל קטנה בהרבה מכל מרחב הקודים האפשרי, בעיקר אחרי
 // ניחוש פתיחה אינפורמטיבי.
 function generateConsistentCodes(n, len, allowDup, guess, fb) {
     const res = [];                 // כאן ייאספו הקודים שמתאימים לפידבק
-    const arr = [];                 // "קוד בבנייה" - משותף לכל קריאות ה-backtrack
+    const arr = [];                 // ‫"קוד בבנייה" - משותף לכל קריאות ה-backtrack‬
     function backtrack() {
         if (arr.length === len) {                                           // קוד מלא - בודקים אותו
             if (sameFeedback(feedback(arr, guess), fb)) res.push(arr.slice()); // מתאים? שומרים עותק
@@ -719,9 +832,9 @@ function generateConsistentCodes(n, len, allowDup, guess, fb) {
     return res;                       // מחזירים רק את מה שהתאים לפידבק
 }
 
-// מחזיר את רשימת הקודים העקביים אחרי ניחוש guess עם פידבק fb, בלי
-// לשנות את computerPossibleCodes (שימושי כשצריך לבדוק מראש אם הפידבק
-// בכלל אפשרי, לפני שמחליטים לקבל אותו - ראו showManualFeedbackPrompt).
+// ‫מחזיר את רשימת הקודים העקביים אחרי ניחוש guess עם פידבק fb, בלי‬
+// ‫לשנות את computerPossibleCodes (שימושי כשצריך לבדוק מראש אם הפידבק‬
+// ‫בכלל אפשרי, לפני שמחליטים לקבל אותו - ראו showManualFeedbackPrompt).‬
 function computeConsistentCodes(guess, fb) {
     if (computerPossibleCodes === null) {   // עוד אין רשימה בכלל (זה הניחוש הראשון)
         return generateConsistentCodes(numColors, codeLength, allowDuplicates, guess, fb); // בונים אותה מאפס
@@ -734,7 +847,7 @@ function computeConsistentCodes(guess, fb) {
 // לפי שם, אז זה כמו "11223344"). ככל שיש יותר צבעים שונים בניחוש, כך
 // הפידבק הראשון מחלק את הקודים האפשריים לקבוצות קטנות ושוות יותר -
 // וזה חשוב במיוחד כשההגדרות גדולות, כי אין עוד רשימה מוכנה של כל
-// הקודים לבחור מתוכה (ראו startComputerGuessing למטה).
+// ‫הקודים לבחור מתוכה (ראו startComputerGuessing למטה).‬
 // בלי כפילויות לא ניתן לחזור על צבע, ולכן לוקחים [0,1,2,3...].
 function openingGuess() {
     const guess = [];                      // הניחוש שבבנייה
@@ -742,7 +855,7 @@ function openingGuess() {
         for (let i = 0; i < codeLength; i++) guess.push(i);  // אז פשוט 0,1,2,3...
         return guess;
     }
-    // כמה צבעים שונים להשתמש בזוגות: לא יותר ממה שיש בכלל (numColors),
+    // ‫כמה צבעים שונים להשתמש בזוגות: לא יותר ממה שיש בכלל (numColors),‬
     // ולא יותר מחצי אורך הקוד (כי כל צבע תופס שני תאים)
     const colorsToUse = Math.max(1, Math.min(numColors, Math.ceil(codeLength / 2)));
     for (let i = 0; i < codeLength; i++) {
@@ -751,7 +864,7 @@ function openingGuess() {
     return guess;
 }
 
-// בוחר ניחוש בשיטת minimax (בהשראת האלגוריתם של Knuth).
+// ‫בוחר ניחוש בשיטת minimax (בהשראת האלגוריתם של Knuth).‬
 // לכל מועמד בודקים: אם ננחש אותו, לאילו קבוצות ייחתך מרחב האפשרויות
 // (קבוצה לכל פידבק אפשרי)? מחפשים את המועמד שהקבוצה הגדולה ביותר שלו
 // קטנה ככל האפשר, כלומר "במקרה הגרוע ביותר נשארים עם הכי פחות".
@@ -762,14 +875,14 @@ function minimaxGuess(candidates) {
 
     for (const guess of candidates) {              // בודקים כל מועמד בתור ניחוש פוטנציאלי
         const buckets = {};     // מפתח "בולים-פגיעות" -> כמה קודים מקבלים אותו
-        let worst = 0;                              // הדלי הכי גדול שנמצא עד כה, עבור guess הנוכחי
+        let worst = 0;                              // ‫הדלי הכי גדול שנמצא עד כה, עבור guess הנוכחי‬
         for (const code of candidates) {             // מדמים מול כל מועמד אחר
-            const fb = feedback(guess, code);         // איזה פידבק היינו מקבלים אילו code היה הסוד
+            const fb = feedback(guess, code);         // ‫איזה פידבק היינו מקבלים אילו code היה הסוד‬
             const key = fb.black + "-" + fb.white;    // הופכים את הפידבק למפתח, למשל "1-1"
             buckets[key] = (buckets[key] || 0) + 1;   // מגדילים את המונה של אותו פידבק
             if (buckets[key] > worst) worst = buckets[key]; // עוקבים אחרי הדלי הגדול ביותר
         }
-        if (worst < bestWorst) {      // guess הזה טוב יותר מכל מה שבדקנו עד עכשיו?
+        if (worst < bestWorst) {      // ‫guess הזה טוב יותר מכל מה שבדקנו עד עכשיו?‬
             bestWorst = worst;          // כן: מעדכנים את השיא
             bestGuess = guess;
         }
@@ -791,7 +904,7 @@ function nextComputerGuess() {
 
     // רשימה ריקה = אין שום קוד שמתאים לכל הפידבקים. זה קורה רק אם נתנו
     // פידבק סותר. (בגרסה זו מאמתים את הפידבק הידני, אז זה כמעט לא יקרה.)
-    // null (לפני הניחוש הראשון) לא נספר כ"ריקה" - היא עוד לא נבנתה.
+    // ‫null (לפני הניחוש הראשון) לא נספר כ"ריקה" - היא עוד לא נבנתה.‬
     if (computerPossibleCodes !== null && computerPossibleCodes.length === 0) {
         showMsg("המחשב לא הצליח לנחש! (אולי הפידבק שניתן שגוי?)", "lose");
         gameActive = false;
@@ -835,14 +948,14 @@ function nextComputerGuess() {
 }
 
 // מסנן את הקודים האפשריים לפי הפידבק, עובר לשורה הבאה ומנחש שוב.
-// עם delay=true מחכים שנייה (כדי שהשחקן יספיק לראות), אחרת ממשיכים מיד.
-// במקור הפונקציה הזו התפצלה לשני מסלולים עם קריאות ל-nextComputerGuess
+// ‫עם delay=true מחכים שנייה (כדי שהשחקן יספיק לראות), אחרת ממשיכים מיד.‬
+// ‫במקור הפונקציה הזו התפצלה לשני מסלולים עם קריאות ל-nextComputerGuess‬
 // ממקומות שונים. ריכוז הכל כאן מונע קריאה כפולה.
 function applyFeedbackAndContinue(fb, delay, precomputed) {
-    // שומרים רק קודים X כך ש: אילו X היה הסוד, הניחוש היה מקבל אותו פידבק.
-    // feedback(X, guess) שווה ל-feedback(guess, X) בגלל הסימטריה.
+    // ‫שומרים רק קודים X כך ש: אילו X היה הסוד, הניחוש היה מקבל אותו פידבק.‬
+    // ‫feedback(X, guess) שווה ל-feedback(guess, X) בגלל הסימטריה.‬
     // אם כבר חישבו את הרשימה למעלה (כדי לבדוק סתירה לפני שמקבלים את
-    // הפידבק - ראו showManualFeedbackPrompt), מקבלים אותה כאן כ-precomputed
+    // ‫הפידבק - ראו showManualFeedbackPrompt), מקבלים אותה כאן כ-precomputed‬
     // כדי לא לחשב את אותו הדבר פעמיים.
     computerPossibleCodes = precomputed !== undefined
         ? precomputed                                      // כבר חושב למעלה - משתמשים בו כמו שהוא
@@ -853,7 +966,7 @@ function applyFeedbackAndContinue(fb, delay, precomputed) {
     if (delay) {                              // true = מחשב ניחש אוטומטית, נותנים רגע לקרוא
         const myGame = gameId;                 // "חותמת" של המשחק הנוכחי
         setTimeout(() => {
-            // אם התחיל משחק חדש בינתיים, ה-timeout הזה כבר לא רלוונטי
+            // ‫אם התחיל משחק חדש בינתיים, ה-timeout הזה כבר לא רלוונטי‬
             if (myGame === gameId) nextComputerGuess();   // ממשיכים רק אם עדיין אותו משחק
         }, 1000);                               // שנייה אחת של השהיה
     } else {
@@ -867,7 +980,7 @@ function showManualFeedbackPrompt(guess) {
     const rowDiv = board.querySelector(`.row[data-row="${currentRow}"]`);   // שורת הניחוש הנוכחית
     if (!rowDiv) return;                                                    // בלי שורה אין איפה להציג שדות
     let actionsDiv = rowDiv.querySelector(".rowActions");                   // תת-אזור לכפתורים/שדות בשורה
-    if (!actionsDiv) {                   // אם עוד לא קיים (showComputerGuess כבר יוצר אחד ריק בדרך כלל)
+    if (!actionsDiv) {                   // ‫אם עוד לא קיים (showComputerGuess כבר יוצר אחד ריק בדרך כלל)‬
         actionsDiv = document.createElement("div");
         actionsDiv.className = "rowActions";
         rowDiv.appendChild(actionsDiv);
@@ -985,7 +1098,7 @@ function showComputerGuess(guess) {
     fDiv.className = "feedback";
     row.appendChild(fDiv);
 
-    const actionsDiv = document.createElement("div");   // אזור ריק לכפתורים (ימולא ב-showManualFeedbackPrompt אם צריך)
+    const actionsDiv = document.createElement("div");   // ‫אזור ריק לכפתורים (ימולא ב-showManualFeedbackPrompt אם צריך)‬
     actionsDiv.className = "rowActions";
     row.appendChild(actionsDiv);
 
@@ -1016,11 +1129,11 @@ function arraysEqual(a, b) {
    * קודם מתחברים עם שם משתמש וסיסמה. משתמש חדש נרשם, וצריך שהמנהל יאשר
      אותו (המנהל רואה רשימת ממתינים באזור "ניהול משתמשים").
    * אחרי ההתחברות שחקן 1 יוצר חדר ומקבל קוד בן 4 תווים, ושחקן 2 מקליד אותו.
-   * מי שיצר את החדר מגדיר קוד סודי (תפקיד "maker"), והשני מנחש ("guesser").
+   * ‫מי שיצר את החדר מגדיר קוד סודי (תפקיד "maker"), והשני מנחש ("guesser").‬
      אחרי כל משחק לוחצים "משחק חוזר" והתפקידים מתחלפים.
    * הקוד הסודי נשמר בשרת בלבד. המנחש לא מקבל אותו עד סוף המשחק, והפידבק
      מחושב בשרת, ולכן אי אפשר לרמות דרך הקונסול.
-   * בכל שינוי השרת שולח לכל שחקן הודעת "state" מלאה, והדפדפן מצייר מחדש
+   * ‫בכל שינוי השרת שולח לכל שחקן הודעת "state" מלאה, והדפדפן מצייר מחדש‬
      את הלוח ממנה (renderOnlineState). בנוסף, בזמן שהמנחש צובע משבצות
      נשלחת הודעת "preview", כך שהיריב רואה את הצבעים בזמן אמת.
 
@@ -1031,10 +1144,10 @@ function arraysEqual(a, b) {
      auth_ok, auth_error, register_ok, state, preview, admin_users, error
    ===================================================================== */
 
-let onlineSocket = null;      // חיבור ה-WebSocket הפעיל (או null)
-let onlineUser = null;        // { username, isAdmin } אחרי שהתחברנו, אחרת null
+let onlineSocket = null;      // ‫חיבור ה-WebSocket הפעיל (או null)‬
+let onlineUser = null;        // ‫{ username, isAdmin } אחרי שהתחברנו, אחרת null‬
 let onlineState = null;       // תמונת המצב האחרונה שהתקבלה מהשרת
-let onlineRenderKey = "";     // מזהה "איזה ניחוש אנחנו בו", כדי לדעת מתי לאפס את currentGuess
+let onlineRenderKey = "";     // ‫מזהה "איזה ניחוש אנחנו בו", כדי לדעת מתי לאפס את currentGuess‬
 let onlineConfettiRound = -1; // באיזה משחק כבר זרקנו קונפטי (שלא יחזור על עצמו)
 
 function byId(id) { return document.getElementById(id); }
@@ -1045,10 +1158,11 @@ function updateOnlineVisibility() {
     byId("onlinePanel").style.display = isOnline ? "block" : "none";
     byId("startBtn").style.display = isOnline ? "none" : "block";
 
-    // מציעים את כתובת הדף הנוכחי (host כולל פורט, אם יש). זה עובד גם ברשת
-    // ביתית (למשל "10.0.1.7:8765") וגם באחסון בענן (למשל "mastermind.onrender.com",
-    // בלי פורט - החיבור המאובטח https/wss משתמש בפורט הסטנדרטי ממילא).
-    // זה תמיד נכון כי השרת שמגיש את הדף הזה הוא גם שרת ה-WebSocket.
+    // ‫מציעים את כתובת הדף הנוכחי (host כולל פורט, אם יש)‬
+    // זה עובד גם ברשת
+    // ‫ביתית (למשל "10.0.1.7:8765") וגם באחסון בענן (למשל "mastermind.onrender.com",‬
+    // ‫בלי פורט - החיבור המאובטח https/wss משתמש בפורט הסטנדרטי ממילא).‬
+    // ‫זה תמיד נכון כי השרת שמגיש את הדף הזה הוא גם שרת ה-WebSocket.‬
     // אם המשתמש הקליד כתובת בעצמו, לא דורסים אותה.
     const addr = byId("serverAddr");
     if (isOnline && !addr.dataset.edited) {
@@ -1058,13 +1172,13 @@ function updateOnlineVisibility() {
 
 byId("serverAddr").addEventListener("input", () => { byId("serverAddr").dataset.edited = "1"; });
 byId("gameMode").addEventListener("change", updateOnlineVisibility);
-updateOnlineVisibility();   // גם בטעינה: הדפדפן לפעמים משחזר את הבחירה האחרונה בלי אירוע change
+updateOnlineVisibility();   // ‫גם בטעינה: הדפדפן לפעמים משחזר את הבחירה האחרונה בלי אירוע change‬
 
 /* ---------- התחברות והרשמה ---------- */
 
 function setAuthMsg(text, ok) {
     const el = byId("authMsg");
-    el.textContent = text;                       // textContent: ההודעה לא מפורשת כ-HTML
+    el.textContent = text;                       // ‫textContent: ההודעה לא מפורשת כ-HTML‬
     el.style.color = ok ? "green" : "red";
 }
 
@@ -1116,16 +1230,17 @@ byId("joinRoomBtn").addEventListener("click", () => {
     onlineSend({ type: "join", room });
 });
 
-// שולח הודעת JSON לשרת (אם החיבור פתוח)
+// ‫שולח הודעת JSON לשרת (אם החיבור פתוח)‬
 function onlineSend(obj) {
     if (onlineSocket && onlineSocket.readyState === WebSocket.OPEN) {
         onlineSocket.send(JSON.stringify(obj));
     }
 }
 
-// פותח חיבור WebSocket לשרת. onOpen רץ ברגע שהחיבור מוכן.
+// ‫פותח חיבור WebSocket לשרת‬
+// ‫onOpen רץ ברגע שהחיבור מוכן.‬
 function connectOnline(onOpen) {
-    // מנקים כתובת שהמשתמש הדביק עם http:// או עם נתיב
+    // ‫מנקים כתובת שהמשתמש הדביק עם http:// או עם נתיב‬
     let addr = byId("serverAddr").value.trim();
     addr = addr.replace(/^(wss?|https?):\/\//, "").replace(/\/.*$/, "");
     if (!addr) { setAuthMsg("הקלד את כתובת השרת, למשל 192.168.1.20:8765", false); return; }
@@ -1184,7 +1299,7 @@ function connectOnline(onOpen) {
     };
 
     ws.onclose = () => {
-        if (onlineSocket !== ws) return;   // סגרנו בכוונה (leaveOnline), אין מה להציג
+        if (onlineSocket !== ws) return;   // ‫סגרנו בכוונה (leaveOnline), אין מה להציג‬
         onlineSocket = null;
         onlineUser = null;
         onlineState = null;
@@ -1202,7 +1317,7 @@ function connectOnline(onOpen) {
 function leaveOnline() {
     if (onlineSocket) {
         const ws = onlineSocket;
-        onlineSocket = null;       // קודם מאפסים, כדי ש-onclose יידע שזו יציאה מכוונת
+        onlineSocket = null;       // ‫קודם מאפסים, כדי ש-onclose יידע שזו יציאה מכוונת‬
         ws.close();
     }
     onlineUser = null;
@@ -1264,7 +1379,7 @@ function renderAdminList(list) {
         const row = document.createElement("div");
         row.className = "admin-row";
 
-        // textContent: שם המשתמש מגיע ממשתמשים אחרים (מניעת XSS)
+        // ‫textContent: שם המשתמש מגיע ממשתמשים אחרים (מניעת XSS)‬
         const who = document.createElement("span");
         who.className = "who";
         who.textContent = u.username + (u.is_admin ? " (מנהל)" : "");
@@ -1295,13 +1410,14 @@ function renderAdminList(list) {
 
 /* ---------- המשחק עצמו ---------- */
 
-// שולח לשרת את הניחוש הנוכחי (הפידבק יחזור בתוך ה-state)
+// ‫שולח לשרת את הניחוש הנוכחי (הפידבק יחזור בתוך ה-state)‬
 function onlineSubmitGuess() {
     onlineSend({ type: "guess", guess: currentGuess.slice() });
     gameActive = false;   // חוסם לחיצה כפולה עד שהשרת עונה
 }
 
-// מעדכן את היריב במשבצות שנצבעו עד כה. undefined הופך ל-null ב-JSON.
+// מעדכן את היריב במשבצות שנצבעו עד כה
+// ‫undefined הופך ל-null ב-JSON.‬
 function sendOnlinePreview() {
     if (gameMode !== "online") return;
     onlineSend({ type: "preview", guess: currentGuess.map(x => (x === undefined ? null : x)) });
@@ -1313,7 +1429,7 @@ function showOpponentPreview(guess) {
     paintGuessRow(onlineState.guesses.length, guess);
 }
 
-// מצייר שורת משבצות קבועה (למשל הקוד הסודי) בתוך #playerCodeInput
+// ‫מצייר שורת משבצות קבועה (למשל הקוד הסודי) בתוך #playerCodeInput‬
 function showCodeCells(container, code, label) {
     container.style.display = "flex";
     const span = document.createElement("span");
@@ -1409,7 +1525,7 @@ function renderOnlineStatus(st) {
     const me = st.players[st.you];
     const other = st.players[1 - st.you];
 
-    // textContent ולא innerHTML: שם השחקן מגיע מהמשתמש (מניעת XSS)
+    // ‫textContent ולא innerHTML: שם השחקן מגיע מהמשתמש (מניעת XSS)‬
     const info = document.createElement("div");
     let text = `חדר ${st.room} | ${me.name}: ${me.wins}`;
     if (other) text += ` | ${other.name}: ${other.wins}${other.connected ? "" : " (מנותק)"}`;
@@ -1473,7 +1589,7 @@ function renderOnlineState(st) {
     }
 
     // ---- שלבים 3-4: ניחושים / סוף משחק ----
-    // currentGuess מתאפס רק כשהתקדמנו לניחוש חדש, כדי שעדכון מצב (למשל
+    // ‫currentGuess מתאפס רק כשהתקדמנו לניחוש חדש, כדי שעדכון מצב (למשל‬
     // יריב שהתנתק) לא ימחק צבעים שהמנחש כבר שם בשורה.
     const key = st.round + ":" + st.phase + ":" + st.guesses.length;
     if (key !== onlineRenderKey) {
@@ -1533,7 +1649,7 @@ function renderOnlineState(st) {
     }
 
     if (iWon) {
-        board.classList.add("win-animation");   // תמיד, בכל render מחדש של מצב הניצחון
+        board.classList.add("win-animation");   // ‫תמיד, בכל render מחדש של מצב הניצחון‬
         if (onlineConfettiRound !== st.round) {  // אבל את פיצוץ הקונפטי עצמו - רק פעם אחת לסיבוב
             onlineConfettiRound = st.round;
             if (typeof confetti === "function") {
@@ -1556,7 +1672,7 @@ function renderOnlineState(st) {
    הניחושים והפידבק. לפיהם הוא פוסל קודים שלא ייתכנו.
    ===================================================================== */
 
-let guessHistory = [];        // [{guess, black, white}] של המשחק המקומי
+let guessHistory = [];        // ‫[{guess, black, white}] של המשחק המקומי‬
 const AI_MAX_CODES = 100000;  // מעבר לזה החישוב איטי מדי בדפדפן
 
 // כל הקודים שמתאימים לכל הפידבקים שהתקבלו עד עכשיו
@@ -1660,4 +1776,20 @@ function aiTip() {
     return "טיפים זמינים כשאתה בוחר קוד או מנחש.";
 }
 
-byId("tipBtn").addEventListener("click", () => { byId("tipText").textContent = aiTip(); });
+const tipsBox = byId("tips"), tipBtn = byId("tipBtn"), tipText = byId("tipText");
+tipBtn.addEventListener("click", () => { tipText.textContent = aiTip(); });
+
+// הכפתור עובר לימין שורת הניחוש הפעילה. כשאין שורה פעילה הוא חוזר למקומו למטה.
+function placeTip() {
+    const cell = byId("gameBoard").querySelector(".cell:not(.locked)");
+    if (cell) {
+        const row = cell.closest(".row");
+        if (tipBtn.parentNode !== row) row.appendChild(tipBtn);
+        if (row.nextSibling !== tipText) row.after(tipText);    // הטיפ מופיע מתחת לשורה
+    } else if (tipBtn.parentNode !== tipsBox) {
+        tipsBox.append(tipBtn, tipText);
+    }
+}
+// ‫MutationObserver מפעיל את placeTip בכל פעם שהלוח משתנה‬
+new MutationObserver(placeTip).observe(byId("gameBoard"),
+    { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
